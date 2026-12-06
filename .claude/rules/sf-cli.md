@@ -18,12 +18,12 @@ The extension shells out to the user's `sf` binary with `--json` and parses the 
 - `sf` is a **runtime prerequisite**; if absent → a clear notification. **Not** an `extensionDependencies` on the official pack — the extension is standalone. The official Salesforce Extension Pack is a documented optional recommendation in the README only.
 - **Resolve `sf` cross-OS via a `sfPath` setting (no platform branch).** Contribute a `<ext>.sfPath` setting (`@rules/manifest.md` / `@rules/state.md`): empty → the bare command `sf` is resolved from PATH (cross-spawn); set → the configured absolute path is used. A `getSfBin()` reader in `models/configuration.ts` returns the path (or `"sf"`), injected into `SfCli` (`new SfCli(getSfBin)`). This covers non-standard installs (the standalone installer's bundled binary, custom paths) on every OS without an `if (win32)`.
 - **Install (cross-OS, documented in the README, not imposed)**: the official `sf` installer for the user's OS (Windows / macOS / Linux) bundles its own Node and avoids coupling to the system Node version; `npm install -g @salesforce/cli` also works but runs on the system Node. Either way the extension only needs `sf` reachable (PATH or `sfPath`).
-- **Use `cross-spawn`, not `node:child_process`.** On Windows the `sf` binary is a `sf.cmd` shim; a bare `child_process.spawn("sf", …, { shell:false })` fails with `ENOENT` (and Node's security fix blocks running a `.cmd` without a shell). `cross-spawn` resolves the shim and **escapes arguments correctly** — it keeps the "argument array, no injectable shell" guarantee on every OS. Add `cross-spawn` (dependency) + `@types/cross-spawn` (dev) and `esModuleInterop: true` in `tsconfig.json` (see `@rules/config.md`). `cross-spawn` is bundled by esbuild into `dist/extension.js` — so `.vscodeignore` must exclude `node_modules/**`.
+- **Use `cross-spawn`, not `node:child_process`.** On Windows the `sf` binary is a `sf.cmd` shim; a bare `child_process.spawn("sf", …, { shell:false })` fails with `ENOENT` (and Node's security fix blocks running a `.cmd` without a shell). `cross-spawn` resolves the shim and runs it through `cmd.exe /d /s /c` with each argument quoted and escaped, but it doubles the escaping only for a shim under `node_modules/.bin`. The global npm shim (`%AppData%\npm\sf.cmd`) hands `%*` to a second `cmd.exe` parse, so an argument with an odd number of `"` followed by `&`, `|`, `<` or `>` runs a command (checked on cross-spawn 7.0.6, 2026-12-06). The runner therefore refuses any argument that contains `"`. Add `cross-spawn` (dependency) + `@types/cross-spawn` (dev) and `esModuleInterop: true` in `tsconfig.json` (see `@rules/config.md`). `cross-spawn` is bundled by esbuild into `dist/extension.js`, so `.vscodeignore` must exclude `node_modules/**`.
 
 ## Runner — `src/models/sf-cli.ts`
 
 ```ts
-import spawn from "cross-spawn";          // resolves the Windows sf.cmd shim, escapes args — no injectable shell
+import spawn from "cross-spawn";          // resolves the Windows sf.cmd shim (run through cmd.exe: see the guard in run())
 import type { Result } from "../types";
 
 export interface SfEnvelope<T> { status: number; result: T; warnings?: string[]; message?: string; name?: string; }
@@ -34,8 +34,10 @@ export class SfCli {
 
   /** Run `sf <args> --json`. args is an ARRAY — never a concatenated shell string (security). */
   async run<T>(args: string[]): Promise<Result<T>> {
+    // Windows: cmd.exe re-parses a global npm sf.cmd, where a " in an argument breaks out of its quotes.
+    if (args.some((a) => a.includes('"'))) return this.fail("error", "Le caractère \" n'est pas accepté dans une valeur transmise à sf.");
     return new Promise((resolve) => {
-      const child = spawn(this.resolveBin(), [...args, "--json"]);   // cross-spawn — args array, no injectable shell
+      const child = spawn(this.resolveBin(), [...args, "--json"]);   // cross-spawn, args array
       let out = "", err = "";
       child.stdout?.on("data", (d) => (out += d));       // cross-spawn types streams as nullable
       child.stderr?.on("data", (d) => (err += d));
@@ -58,7 +60,7 @@ export class SfCli {
 }
 ```
 
-- `spawn(bin, [...args, "--json"])` via **`cross-spawn`** — argument array, no shell (cross-spawn never spawns through a shell, so there is no injectable command line). User values (alias, SOQL) are **separate array elements**, never spliced into a string. This is the command-injection guard (`@rules/security.md`).
+- `spawn(bin, [...args, "--json"])` via **`cross-spawn`**: argument array. On Windows cross-spawn runs the `.cmd` shim through `cmd.exe`, so `run()` first refuses any argument that contains `"`, the only character that breaks out of a quoted argument through the global npm shim. User values (alias, SOQL) are **separate array elements**, never spliced into a string; SOQL string literals use single quotes. Together this is the command-injection guard (`@rules/security.md`).
 - Parse **defensively**: `sf` field names vary across CLI versions. Read the `status`/`result` envelope, guard missing fields, and verify the actual shape at generation time against the installed `sf`.
 - Map a non-zero `status` / `ENOENT` / unparseable output to a `Result` error — the controller decides the notification.
 
@@ -105,6 +107,7 @@ runApex(file: string, org?: string): Promise<Result<...>>                // sf a
 ## Anti-patterns — what NOT to do
 
 - **Do not** build the `sf` command as a concatenated string or use `shell: true` with interpolated input — pass an args array via `cross-spawn`.
+- **Do not** remove the `"` guard of `run()` or call `spawn` outside `run()`: cross-spawn escapes a global npm `sf.cmd` only once.
 - **Do not** call `node:child_process.spawn("sf", …)` directly — on Windows it fails to resolve the `sf.cmd` shim (`ENOENT`). Use `cross-spawn`.
 - **Do not** read, store, or log an org token — `sf` owns tokens; the extension stores at most a non-secret alias.
 - **Do not** add `jsforce`/`@salesforce/core` for the v1 use cases — the CLI covers them.
@@ -114,4 +117,4 @@ runApex(file: string, org?: string): Promise<Result<...>>                // sf a
 
 ## Integrity verification
 
-Detailed in `@rules/verification.md`. Key points (if sf enabled): all `sf` calls go through `sf-cli.ts` via **`cross-spawn`** with an args array (no `node:child_process` direct, no shell); `sf` resolved from PATH or the `<ext>.sfPath` setting (cross-OS, no platform branch); ENOENT → clear error pointing to install / `sfPath`; no token stored/logged; Org Manager commands validate input and refresh the tree; `node_modules/**` excluded from the `.vsix` (cross-spawn bundled); README documents the cross-OS `sf` prerequisite + `sfPath` + optional pack recommendation.
+Detailed in `@rules/verification.md`. Key points (if sf enabled): all `sf` calls go through `sf-cli.ts` via **`cross-spawn`** with an args array (no `node:child_process` direct, no shell), `run()` refusing an argument that contains `"`; `sf` resolved from PATH or the `<ext>.sfPath` setting (cross-OS, no platform branch); ENOENT → clear error pointing to install / `sfPath`; no token stored/logged; Org Manager commands validate input and refresh the tree; `node_modules/**` excluded from the `.vsix` (cross-spawn bundled); README documents the cross-OS `sf` prerequisite + `sfPath` + optional pack recommendation.
