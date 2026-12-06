@@ -1,19 +1,22 @@
 ---
 name: vscode-p3-surfaces
 description: Phase 3 of the VS Code extension generation cycle — surfaces & UX, mapping the validated features onto VS Code contribution points (commands, views, status bar, menus, webview), validated synthesis written to the spec before Phase 4.
-model: opus
+model: claude-opus-5-5
 effort: medium
 ---
 
 # /vscode-p3-surfaces — Surfaces & UX
 
 ## Role
+
 UX designer — map the validated features onto VS Code's native contribution points.
 
 ## Goal
+
 Decide which surfaces the extension exposes (commands, views, status bar, menus, optional webview) and how the user reaches each feature.
 
 ## Deliverable
+
 `docs/specs/03-surfaces.md` (written in the user's language) + on-screen synthesis.
 
 ---
@@ -29,6 +32,7 @@ There is **no design-system or layout to honor** for native surfaces — VS Code
 **Webview hosting model (only if ≥ 2 features map to webview).** Decide **once** how the webview features are hosted (`@rules/webview.md` Hosting model): a **hub** (one webview, internal `<nav>` switching feature views — one `viewType`/command) or **one tab per feature** (one `viewType` + open command per feature). Recommend **contextually** — hub when the features are tightly-related views of the **same** dataset/workspace, one tab per feature when they are **independent**. A single webview feature is trivially one webview (skip). This sets how many `viewType`s/commands the Phase 4 contract locks, and — for a hub — the feature → view map.
 
 Based on `docs/specs/02-featuring.md`, propose how each v1.0 feature surfaces:
+
 1. Map each feature to a surface: **command** (Command Palette / menu), **tree view** (sidebar list), **status bar item**, **quick pick** (input/selection), **webview** (only if a tree/quick pick/settings cannot express it), **setting** (configuration).
 2. Justify each mapping against the feature (prefer native over webview).
 3. Describe the navigation: which activity-bar view container, which views in it, which commands appear where (view title, item context menu, palette), which status bar items, which keybindings (each with a `when`).
@@ -40,12 +44,13 @@ Produce (in the user's language):
 **Surface mapping**
 | Feature | Contribution point | Where it appears |
 | ------- | ------------------ | ---------------- |
-| …       | …                  | …                |
+| … | … | … |
 
 **Navigation**
 [view container(s) and views · command placement (palette / view title / item context) · status bar items · keybindings (each with a `when`)]
 
 **Webviews (if any)**
+
 - [per webview: `viewType` id · type (panel/view) · purpose · layout skeleton — hosting model if ≥ 2 webview features]
 
 ## 2. Customization — questions via `AskUserQuestion`

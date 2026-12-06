@@ -1,19 +1,22 @@
 ---
 name: vscode-generate-readme
 description: Analyze the specs and source of an existing VS Code extension project and generate its README.md (objective, features, stack, tree, contribution points, prerequisites, installation). Invoke from the target project root.
-model: sonnet
+model: claude-sonnet-5-5
 effort: low
 ---
 
 # /vscode-generate-readme — Generate the README.md
 
 ## Role
+
 Technical writer — produce an accurate project README from specs + code.
 
 ## Goal
+
 Write a README that reflects what was actually built (it also renders on the marketplace page).
 
 ## Deliverable
+
 `README.md` at the project root.
 
 ---
@@ -33,12 +36,15 @@ Use the native Claude Code tools (no shell — Windows-compatible):
 # [APP_NAME] — v[VERSION]
 
 ## Objective
+
 [Inferred from docs/specs, the manifest, and the structure — 2 sentences max]
 
 ## Features
+
 - [Inferred from the present views/ and controllers/]
 
 ## Technical stack
+
 - Target: VS Code ≥ [engines.vscode] · TypeScript strict · esbuild · Icons: codicons
 - State: globalState/workspaceState · SecretStorage · configuration
 - i18n: [Yes/No — inferred from package.nls*.json + l10n/]
@@ -47,28 +53,37 @@ Use the native Claude Code tools (no shell — Windows-compatible):
 - Tests: [Yes (@vscode/test-cli + Mocha) | No — inferred from the presence of src/test/]
 
 ## Architecture
+
 [Actual file tree with the role of each file]
 
 ## Contribution points
+
 [tables: commands (id → title → handler → where it appears), views/containers, settings, keybindings]
 
 ## Conventions
+
 [MVC layers, native theming, `--vscode-*` tokens (webview), native notifications, security — pointer to the rules]
 
 ## Prerequisites
+
 <!-- VS Code [engines.vscode]+. Only if the Salesforce CLI integration is on: the `sf` v2 CLI must be installed and on the PATH (or set the `sfPath` setting). The official standalone installer ships its own Node and avoids the npm `.cmd` shim. The official Salesforce Extension Pack is an optional recommendation, not required. -->
 
 ## Installation
+
 npm install
+
 # F5 → Extension Development Host
-npm run typecheck    # TypeScript verification
-npm run build        # esbuild → dist/extension.js
-npm run package      # vsce package → .vsix
+
+npm run typecheck # TypeScript verification
+npm run build # esbuild → dist/extension.js
+npm run package # vsce package → .vsix
 
 ## Tests
+
 [Section included only if src/test/ detected]
 npm test
 ```
+
 <!-- To distribute: `vsce publish` / `ovsx publish` (documented, never imposed) -->
 
 3. Write the file via `Write` (never `cat`/heredoc — Windows-incompatible).

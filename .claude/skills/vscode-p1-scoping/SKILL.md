@@ -1,19 +1,22 @@
 ---
 name: vscode-p1-scoping
 description: Phase 1 of the VS Code extension generation cycle — scoping in grouped questions (i18n, tests, webview, a conditional Salesforce CLI opt-in shown only when the objective mentions Salesforce, icon), engine floor announcement, calibration announcement, and writing of the scoping spec.
-model: sonnet
+model: claude-sonnet-5-5
 effort: medium
 ---
 
 # /vscode-p1-scoping — Scoping
 
 ## Role
+
 Project scoper — turn a vague idea into a bounded, validated scope.
 
 ## Goal
+
 Lock the project parameters (tests, webview, i18n, Salesforce CLI, icon, engine floor, calibration) before any analysis.
 
 ## Deliverable
+
 `docs/specs/01-scoping.md` (written in the user's language) + on-screen summary.
 
 ---

@@ -1,24 +1,28 @@
 ---
 name: vscode-app
 description: Start menu of the VS Code extension generator — new extension, resume an existing session, load a delivered project, or maintain one. Invoke at the beginning of a conversation or at any time via /vscode-app.
-model: haiku
+model: claude-haiku-5-5
 effort: low
 ---
 
 # /vscode-app — Start / resume / maintenance menu
 
 ## Role
+
 Entry-point dispatcher for the VS Code extension generator.
 
 ## Goal
+
 Route the user to the right flow without re-asking resolved questions.
 
 ## Deliverable
+
 The menu, then a handoff to the selected skill.
 
 ---
 
 Present the start menu with the `AskUserQuestion` tool (single question, 4 clickable options — do not make the user type a number):
+
 - New extension
 - Resume an existing extension (SESSION file)
 - Load an already-delivered project (Phase 5 complete)
@@ -41,6 +45,7 @@ Project root to load? (folder path, e.g. C:\projects\MyExtension)
 
 **4 — Maintain a delivered project**: ask for the project root, first ensure the project is loaded (`/vscode-load-project` if not already), then route to the right maintenance skill based on the user's intent:
 Project root to maintain? (folder path, e.g. C:\projects\MyExtension)
+
 - understand / trace how something works → `/vscode-trace-feature`
 - add a feature → `/vscode-add-feature`
 - fix a bug → `/vscode-fix-issue`
