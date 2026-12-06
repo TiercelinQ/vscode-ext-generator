@@ -18,7 +18,7 @@ Applied to 100% of generated extensions. Any deviation requires the contract dec
 
 ## 3. Process execution (if Salesforce CLI or any CLI)
 
-- Spawn with an **argument array**, never `exec` with a concatenated string, never `shell: true` with interpolated user input. This is the command-injection guard. On Windows, prefer **`cross-spawn`** over `node:child_process` for npm-installed CLIs (`sf`): it resolves the `.cmd` shim and escapes arguments while keeping the no-injectable-shell guarantee. See `@rules/sf-cli.md`.
+- Spawn with an **argument array**, never `exec` with a concatenated string, never `shell: true` with interpolated user input. This is the command-injection guard. On Windows, prefer **`cross-spawn`** over `node:child_process` for npm-installed CLIs (`sf`): it resolves the `.cmd` shim and escapes arguments, but runs it through `cmd.exe` and escapes a global npm `sf.cmd` only once, so the runner refuses any argument that contains `"`. See `@rules/sf-cli.md`.
 - User-provided values (org alias, SOQL, paths) go in as **separate array elements**, never spliced into a command string.
 - Validate/whitelist any value used as a subcommand or flag.
 

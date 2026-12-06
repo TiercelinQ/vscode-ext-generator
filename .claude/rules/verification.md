@@ -52,7 +52,7 @@ Rules:
 
 ### Per-domain (conditional — see the matching rule for detail)
 - **state** (`@rules/state.md`): keys in `constants.ts`; access via the wrappers; secrets only in `SecretStorage`; change listeners disposed.
-- **sf-cli** (`@rules/sf-cli.md`): all calls via `sf-cli.ts` `spawn` args array; `sf` presence detected; no token stored/logged; Org Manager commands validate + refresh.
+- **sf-cli** (`@rules/sf-cli.md`): all calls via `sf-cli.ts` `spawn` args array, `run()` refusing an argument that contains `"`; `sf` presence detected; no token stored/logged; Org Manager commands validate + refresh.
 - **tests** (`@rules/tests.md`): if enabled, `.vscode-test.mjs` present, `pretest` compiles to `out/`, `npm test` exit 0, dev deps present.
 - **versioning** (`@rules/versioning.md`): the canonical `docs/release/CHANGELOG.md` present and English; the derived root `CHANGELOG.md` mirror present (released blocks only, no `[Unreleased]`); top released version == `package.json` `"version"` == the root mirror's top block; maintenance changes recorded under `[Unreleased]` in the canonical file only, in the right category; after `/vscode-release`, `[Unreleased]` reset empty, the cut block carries the right version + date, and the root mirror regenerated from the canonical.
 
