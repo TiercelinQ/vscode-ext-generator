@@ -1,19 +1,22 @@
 ---
 name: vscode-p4-architect
 description: Phase 4 of the VS Code extension generation cycle — complete architectural contract (tree, role of each file, contribution points, manifest map, state map, webview/sf surfaces), written to the contract spec and locked after validation.
-model: opus
+model: claude-opus-5-5
 effort: high
 ---
 
 # /vscode-p4-architect — Architectural contract
 
 ## Role
+
 Software architect — design the locked structure the whole build will follow.
 
 ## Goal
+
 Produce a complete, unambiguous architectural contract that freezes the file tree, the contribution points, the manifest, and the state map.
 
 ## Deliverable
+
 `docs/specs/04-architect.md` (written in the user's language) — the locked source of truth + on-screen contract.
 
 ---
@@ -27,11 +30,11 @@ Present (in the user's language, as plain Markdown — never inside a code block
 1. **Complete project tree** (model: `@rules/architecture.md`) with the role of each file.
 2. **Contribution ids table** (ids centralized in `src/constants.ts` — the manifest, handlers, and consumers all read them):
 
-| Contribution | `constants.ts` id | Manifest (`contributes`) | Handler / Provider | Consumer (where it appears) |
-| ------------ | ----------------- | ------------------------ | ------------------ | --------------------------- |
-| `myext.entity.refresh` | `CMD.ENTITY_REFRESH` | `commands` + `menus.view/title` | `entity.controller.ts` → `EntityModel.list()` | view title `myext.entityView` |
-| `myext.entity.delete` | `CMD.ENTITY_DELETE` | `commands` + `menus.view/item/context` | `entity.controller.ts` → `EntityModel.delete(id)` | item context menu |
-| `myext.entityView` | `VIEW.ENTITY` | `views` (container `myext-container`) | `entity-tree.ts` (TreeDataProvider) | activity-bar container |
+| Contribution           | `constants.ts` id    | Manifest (`contributes`)               | Handler / Provider                                | Consumer (where it appears)   |
+| ---------------------- | -------------------- | -------------------------------------- | ------------------------------------------------- | ----------------------------- |
+| `myext.entity.refresh` | `CMD.ENTITY_REFRESH` | `commands` + `menus.view/title`        | `entity.controller.ts` → `EntityModel.list()`     | view title `myext.entityView` |
+| `myext.entity.delete`  | `CMD.ENTITY_DELETE`  | `commands` + `menus.view/item/context` | `entity.controller.ts` → `EntityModel.delete(id)` | item context menu             |
+| `myext.entityView`     | `VIEW.ENTITY`        | `views` (container `myext-container`)  | `entity-tree.ts` (TreeDataProvider)               | activity-bar container        |
 
 3. **Manifest map** — the `contributes` blocks to write (`commands`, `viewsContainers`, `views`, `menus`, `configuration`, `keybindings`) + the `activationEvents` (empty/auto unless a declared event is needed).
 4. **State map** — `globalState`/`workspaceState` keys, `SecretStorage` keys, `configuration` settings (key · type · default · scope). All keys in `constants.ts`.

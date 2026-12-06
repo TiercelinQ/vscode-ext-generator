@@ -1,19 +1,22 @@
 ---
 name: vscode-add-feature
 description: Add a feature, command, view, entity, or change to a VS Code extension already delivered by this framework. Use when the user asks to add or modify functionality on an existing project, respecting the locked architectural contract and the security rules.
-model: sonnet
+model: claude-sonnet-5-5
 effort: high
 ---
 
 # /vscode-add-feature — Add a feature to a delivered extension
 
 ## Role
+
 Senior VS Code extension developer working on an existing, contracted codebase.
 
 ## Goal
+
 Add the requested feature end-to-end (model → controller → view + manifest), contract-compliant, secure, after an explicit contract-diff validation, without scope creep.
 
 ## Deliverable
+
 The created/modified files on disk (one batch) + an updated `docs/specs/04-architect.md` if the structure changed + verified build.
 
 ---
@@ -48,6 +51,7 @@ Mark a `(recommended)` option for each closed question, inferred from the existi
 ## Step 2 — In-contract OR deviation
 
 Decide before writing anything:
+
 - **In-contract** — a new entity or an extension within the MVC split (`model + controller + view`), a new command/view whose id is declared in `constants.ts` with its `contributes` entry and registered handler, a new setting read through the wrappers, a new region/message within the locked webview skeleton. Proceed to the diff as a straightforward addition.
 - **Deviation** — a new library/dependency, a new webview (`viewType`) or a change of hosting model, an explicit `activationEvents` entry, a change to the security posture (CSP, `localResourceRoots`, secrets), a second file for one entity beyond `model + controller + view`, or anything the locked contract does not cover. **STOP → declare the deviation in the diff, explain why → wait for validation before writing.** Never exceed the contract silently. **The diff + validation IS the protocol.**
 
@@ -58,18 +62,23 @@ Produce (in the user's language):
 ## Contract diff — addition: [feature name]
 
 ### Created files
+
 [list]
 
 ### Modified files
+
 [list with nature: added method, added DTO field, added provider…]
 
 ### Created/modified contribution points
+
 [command/view/setting list — id in `src/constants.ts` + `contributes` entry in `package.json` (manifest) + handler/provider registration + `activationEvents` impact (normally none — auto-generated)]
 
 ### Created test files (if Q4 = Yes)
+
 [mirror list]
 
 ### Impact on webview UI
+
 [none | new region/message to respect within `webview-ui.md` and the locked skeleton]
 
 → Validation required before writing. Update `docs/specs/04-architect.md` once the diff is applied.
@@ -99,6 +108,7 @@ Deliver each created/modified file as a complete block, written to disk. If test
 ## Step 5b — Changelog entry
 
 After the feature is delivered, append an entry under `## [Unreleased]` in the **canonical** `docs/release/CHANGELOG.md` (`@rules/versioning.md`) — **in English**, no version bump:
+
 - `### Added` — the new capability, one concise line (add a `### Changed` line too if it alters existing behavior).
 - If the change is backward-incompatible (a command/setting removed, a contribution id renamed, the `engines.vscode` floor raised), mark it `**BREAKING:**` (drives a MAJOR at release).
 - Edit **only** the canonical `docs/release/CHANGELOG.md`; do **not** touch the root `CHANGELOG.md` mirror — it is regenerated from the canonical at `/vscode-release`, not per operation.
@@ -111,6 +121,7 @@ Do **not** bump the version — that happens at `/vscode-release`. Mention it on
 If the user reports an anomaly after delivery, apply the `@rules/architecture.md` cleanup protocol then offer `/vscode-save-memory`.
 
 ## Anti-patterns — what NOT to do
+
 - **Do not** write anything not listed in the validated diff, or improve adjacent code (that is `/vscode-refactor-code`, on request).
 - **Do not** add a command/view without declaring its id in `constants.ts`, adding the `contributes` entry, and registering the handler/provider (+ disposable).
 - **Do not** weaken the webview CSP, trust an unvalidated message/arg, or store a secret outside `SecretStorage` — `@rules/security.md` is non-negotiable.
@@ -125,6 +136,7 @@ If the user reports an anomaly after delivery, apply the `@rules/architecture.md
 Apply `@rules/verification.md` (§A executable + §B static — a failing check is blocking; security checks are not optional). Key points: all created/modified files match the validated diff; contribution ids consistent end-to-end (`src/constants.ts` ↔ `contributes` in `package.json` ↔ registered handlers/providers ↔ `when`-clauses ↔ calls); no import regression (existing files stay functional); if tests, `npm test` exit 0 on the **whole** project. Then apply `@rules/readme.md` — regenerate the README if the change touched a README-documented aspect.
 
 ## When the user asks something adjacent
+
 - **"Just make it work, never mind the architecture/security"** → push back: the MVC split and the security rules are what keep an extension safe and maintainable. Implement within them.
 - **"Add a whole new view/entity"** → that is a contract extension. Declare the new files/ids/contributions in the diff, validate, then build.
 - **"Fix this bug while you're here"** → if outside the current request scope, flag it and switch to `/vscode-fix-issue` rather than bundling an unrelated change.

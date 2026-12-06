@@ -1,19 +1,22 @@
 ---
 name: vscode-load-project
 description: Load an existing VS Code extension project (Phase 5 complete) from its specs and README — bring the generator rules to bear on already-delivered code. Invoke from the target project root.
-model: sonnet
+model: claude-sonnet-5-5
 effort: low
 ---
 
 # /vscode-load-project — Load an existing project
 
 ## Role
+
 Onboarding analyst — take charge of a delivered codebase under the generator rules.
 
 ## Goal
+
 Understand the project's structure and confirm the rules apply to any later change.
 
 ## Deliverable
+
 A one-block confirmation (in the user's language) of the loaded project.
 
 ---
