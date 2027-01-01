@@ -1,83 +1,81 @@
 ---
 name: vscode-p5-development
-description: Phase 5 of the VS Code extension generation cycle — development and batch delivery, files written directly to disk, executable verification, final README, and .vsix packaging.
+description: Phase 5 of the VS Code extension generation cycle. Runs the validated creation plan (docs/plans/000-create-<app-slug>.md) task by task through the vscode-executor agent, keeps the living S0 session, runs the full verification, then writes the delivery files (README, generated CLAUDE.md, changelog and its root mirror, .claude/settings.json, frozen S0) and builds the .vsix. Invoke once the Phase 4 contract, solution design and plan are validated.
 model: claude-sonnet-5-5
 effort: high
 ---
 
-# /vscode-p5-development — Batch development
+# /vscode-p5-development - Plan execution and delivery
 
 ## Role
 
-Senior VS Code extension developer — build the contracted extension to a clean, buildable, packageable state.
+Delivery lead - run the validated plan to the letter through the executor, then deliver the extension in a clean, buildable, packageable state.
 
 ## Goal
 
-Deliver the extension in batches, each one typecheck/lint-clean and contract-compliant, ending with install instructions and a `.vsix`.
+Execute every task of the creation plan without pause, stop only on the conditions of `@references/rules/plan.md` § 8, and deliver a verified extension with its delivery files and its `.vsix`.
 
 ## Deliverable
 
-The full project source on disk + `README.md` + verified build + `.vsix`.
+The full project source on disk (written by the executor) + every box of the plan ticked + `README.md` + verified build + delivery files + `.vsix`.
 
 ---
 
-**Phase banner (show first)** — before anything else, output the phase banner as plain Markdown in the user's language, **never inside a code block or fenced block**. Three blocks, each on its own line: (1) H2 heading: Phase 5/5 — Development; (2) progress line: Scoping ✓ · Features ✓ · Surfaces ✓ · Architecture ✓ · ▶ Development; (3) intent in italics: Deliver the extension in batches, package the .vsix. See `## PIPELINE` in `CLAUDE.md`.
+**Phase banner (show first)** — before anything else, output the phase banner as plain Markdown in the user's language, **never inside a code block or fenced block**. Three blocks, each on its own line: (1) H2 heading: Phase 5/5 — Development; (2) progress line: Scoping ✓ · Features ✓ · Surfaces ✓ · Architecture ✓ · ▶ Development; (3) intent in italics: Execute the plan, then package the .vsix. See `## PIPELINE` in `CLAUDE.md`.
 
-## Code rules
+## Entry check
 
-At start, read and fully apply: `@rules/architecture.md` · `@rules/manifest.md` · `@rules/state.md` · `@rules/errors.md` · `@rules/security.md` · `@rules/config.md` · `@rules/i18n.md` (if i18n) · `@rules/webview.md` (if webview) · `@rules/sf-cli.md` (if sf) · `@rules/tests.md` (if tests) · `@rules/versioning.md` · `@rules/readme.md` · `@rules/verification.md` (not auto-imported). **If a webview is in scope, read `webview-ui.md`** before producing any webview UI. Read `docs/specs/04-architect.md` — it is the locked contract this build follows.
+- Project root: the one chosen at the start of the flow (via `/vscode-app` or `/vscode-p1-scoping`). If it was not set in this flow, ask for it once, as plain text: `Destination folder for the files? (e.g. C:\projects\MyExtension)`.
+- If any of `docs/specs/01-scoping.md`, `02-featuring.md`, `03-surfaces.md`, `04-architect.md` or `05-solution-design.md` is missing, stop: name the missing file and the phase that writes it (`/vscode-p1-scoping` to `/vscode-p4-architect`), point to `/vscode-show-state`, and never rebuild a spec from memory.
+- The creation plan `docs/plans/000-create-<app-slug>.md` must exist with `Status: validated`, `in-progress` or `blocked`. Missing or `draft`: stop and route to `/vscode-p4-architect` (plan validation). `done` with a frozen S0: the extension is already delivered; route to `/vscode-load-project`, and start a new creation cycle only on an explicit user request.
+- The locked options (i18n, tests, webview and hosting model, Salesforce CLI, icon, engine floor) come from section `## 8.` of `04-architect.md`.
+- At start, read `@references/rules/plan.md` and `@references/rules/verification.md`. The code rules are applied by the executor through the `Apply` lines of the plan; this skill reads `@references/rules/versioning.md` and `@references/rules/readme.md` for the delivery files.
 
-Critical reminders:
+## Living S0 session
 
-- ESLint clean · Prettier · TypeScript strict · TSDoc on classes and public API.
-- Error handling on all fallible operations; never let a command handler throw.
-- Every disposable pushed into `context.subscriptions`.
-- Webview (if any): zero hardcoded color/size — only `--vscode-*` tokens; strict CSP + nonce.
-- No library that was not validated in Phase 1.
-- Security: `@rules/security.md` at 100% (CSP+nonce, input validation, secrets in SecretStorage, `spawn` args array).
+- `docs/sessions/SESSION_[app_name]_S0.md` is created at the start of Phase 5 if absent (create `docs/sessions/`), from the `/vscode-save-session` template (that skill stays the single source of the format) with `[N]` **forced to `0`** and the S0 status line set to `living`.
+- It is rewritten whenever something new must be recorded (a validated deviation, a decision taken on a stop, an open point) and at every stop. It points to the plan for the progress and never copies its boxes.
+- A living S0 means an interrupted run: Phase 5 resumes from S0 and the plan, it never overwrites them. S0 is frozen at the end of Phase 5 (status line `frozen on <YYYY-MM-DD>`). `S0` is reserved for this session; manual `/vscode-save-session` saves keep numbering from `1`.
 
-## Anti-patterns — what NOT to do
+## Execution
 
-- **Do not** deviate from `docs/specs/04-architect.md` silently — any structural change triggers the deviation protocol (stop, declare, validate) from `@rules/architecture.md`.
-- **Do not** weaken security to make something work (`@rules/security.md`) — CSP+nonce, validated input, `spawn` args array.
-- **Do not** hardcode a command/view/config id outside `src/constants.ts`, or contribute a command without a handler.
-- **Do not** forget to push a disposable into `context.subscriptions`.
-- **Do not** leave a `// TODO`, an empty body, or a placeholder. Each batch is complete and self-contained.
-- **Do not** bundle `vscode` or the webview script into the extension bundle.
-- **Do not** mark the work done while `@rules/verification.md §A` is failing (see Verification below).
+- Resume: if the plan has ticked boxes, announce `Resuming at T<n>.<m> - <title>` (in the user's language) and start from the first unticked sub-task. Never redo a ticked sub-task.
+- For each parent task, in plan order: announce `Task N/[total] - [title]` (in the user's language), then call the `vscode-executor` agent (Agent tool, `subagent_type: vscode-executor`) with the project root, the plan path, the task ID and the generator's `.claude/` folder (`${CLAUDE_SKILL_DIR}/../..`). One call per parent task.
+- Read its report. `done`: chain to the next task without pause or confirmation. `blocked`: apply the stop protocol below.
+- No `/vscode-save-session` offer during Phase 5: the living S0 and the plan already hold the state.
 
-## Delivery
+## Stop protocol
 
-- Write to the project root chosen at the start of the flow (via `/vscode-app` or `/vscode-p1-scoping`); if it was not set in this flow, ask for it once.
-- Create the folders and write the files **directly to disk** — no manual action required.
-- Announcement (in the user's language): `Batch N/[total] — [content]`
-- Automatic chaining between batches without confirmation.
-- After each delivered batch, if the session is running long or the context is heavily loaded, offer `/vscode-save-session` before starting the next batch — the automatic chaining above stays the default.
-- Batch split: tables in `@rules/architecture.md` (3 batches Small / 4 batches Medium-Large, frozen in Phase 2).
+The executor stops only on the conditions of `@references/rules/plan.md` § 8 and writes the `Blocked` section of the plan. Then:
 
-## Verification
+1. Show the user the blocked sub-task, the cause and the quoted output if any, in the user's language.
+2. Ask with `AskUserQuestion` (the option the sources suggest first, marked recommended). Free text only for a non-enumerable answer.
+3. A contract or solution design change follows the deviation protocol of `/vscode-p4-architect`: declare it with its justification, get explicit validation, record it in `04-architect.md` or `05-solution-design.md` and in S0. Each validated deviation goes into the `Deviations` list of the generated `CLAUDE.md`. The plan change is written as new sub-tasks (`@references/rules/plan.md` § 7), never by editing an `Implement` line.
+4. Clear `Blocked`, set `Status: in-progress`, rewrite S0, and call the executor again on the same task.
 
-Apply `@rules/verification.md` — both the executable commands (§A, blocking when the env is available) and the static integrity checks (§B). Silent — reported only on a discrepancy. Cross-file checks run on the last batch.
+## Anti-patterns - what NOT to do
 
-## Last batch — mandatory extra deliverables
+- **Do not** write application code yourself: every source file comes from an executor call on a plan sub-task.
+- **Do not** deviate from `docs/specs/04-architect.md` or `05-solution-design.md` silently, and do not let the executor fill a gap: a missing decision is a stop.
+- **Do not** skip, reorder or merge plan tasks.
+- **Do not** mark the work done while `@references/rules/verification.md §A` is failing or a box of the plan is unticked.
 
-- `package.json` finalized (identity, `engines.vscode` floor + matching `@types/vscode`, `contributes`, `main`, scripts), `esbuild.js`, `tsconfig.json`, `eslint.config.mjs`, `.prettierrc`, `.vscodeignore`, `.vscode/launch.json` + `.vscode/tasks.json` (F5 debug), a `LICENSE` file, the root `CHANGELOG.md` mirror (see the versioning bullet below — `vsce package` warns without a `LICENSE` or a `CHANGELOG.md`; both ship in the `.vsix` per `@rules/manifest.md`), and `package.nls*.json` + `l10n/` if i18n.
-- **`.gitignore`** written at the project root — template in `@rules/config.md §.gitignore` (a **different** file from `.vscodeignore`, which governs the `.vsix`). Keeps `node_modules/`, the anchored build outputs (`/out/`, `/dist/`), `*.vsix`, `tasks/`, `.claude/settings.local.json` + `.claude/agent-memory/`, and the private `docs/specs/` out of the repo, while **never** ignoring `docs/release/CHANGELOG.md`, the root `CHANGELOG.md` mirror, `.claude/settings.json`, the generated `CLAUDE.md`, `.vscode/` (launch.json + tasks.json — F5 debug), `test/`/`tests/`, or `scripts/`.
-- **Changelog + version (canonical + root mirror)** per `@rules/versioning.md` — **in English**, Keep a Changelog shape. Write **two** files:
+## End of plan - verification
+
+Once the executor reports the last task `done`:
+
+- Run the full verification of `@references/rules/verification.md` §A except `npm run package`, which waits for the delivery files (blocking when the env is available) and the end-of-plan cross-file checks of §B (items 9 to 17, plus the per-domain checks). Before the §B read-through, run `node "${CLAUDE_SKILL_DIR}/../../scripts/static-checks.mjs" <project-root>`, `node "${CLAUDE_SKILL_DIR}/../../scripts/check-ids.mjs" <project-root>` (point 9) and `node "${CLAUDE_SKILL_DIR}/../../scripts/check-contract.mjs" <project-root>` (file part of point 11): each finding is a discrepancy unless it is a tolerated case of `@references/rules/verification.md` §B, which stays judged by reading; exit 0 clears only the searched points, not §B. At this stage the delivery files do not exist yet: point 15 (changelog, root mirror) and the `[missing]` lines of these files are left for the second run, after they are written. If Node is not available or a script exits 4, do the read-through alone.
+- A discrepancy is fixed by a new sub-task appended to the plan (`@references/rules/plan.md` § 7) and executed by the executor, then the full verification runs again.
+- Set `Status: done` in the plan.
+
+## Delivery files (after the plan)
+
+- Install and run instructions in the README installation section (`@references/rules/readme.md`): `npm install`, F5 (Extension Development Host), `typecheck`, `lint`, `build`, `package`, plus `npm test` if tests enabled.
+- **Changelog + version (canonical + root mirror)** per `@references/rules/versioning.md` — **in English**, Keep a Changelog shape. Write **two** files:
   - **`docs/release/CHANGELOG.md`** — the **canonical** source of truth (create `docs/release/`): the preamble, an empty `## [Unreleased]`, and the initial `## [1.0.0] - <YYYY-MM-DD>` block with `### Added` / `- Initial release.`. Later releases are cut with `/vscode-release`.
   - **`CHANGELOG.md`** at the extension root — the **derived mirror** required by vsce/marketplace: the released blocks only (no `## [Unreleased]`), regenerated from the canonical. At initial delivery it holds the single `## [1.0.0] - <YYYY-MM-DD>` block. `.vscodeignore` excludes `docs/**`, so this root file is what SHIPS in the `.vsix` and renders on the marketplace page.
     The `1.0.0` in both files matches the extension version in `package.json` `"version"`.
-- Install and run instructions:
-  ```
-  npm install
-  # F5 in VS Code → Extension Development Host (run/debug)
-  npm run typecheck  # tsc --noEmit
-  npm run lint       # eslint
-  npm run build      # esbuild → dist/extension.js
-  npm run package    # vsce package → .vsix
-  ```
-- **`.vsix` packaging**: run `npm run package` (`vsce package`) to produce the `.vsix` at the project root. Document the publication commands without imposing a target: `vsce publish` (VS Code Marketplace, needs a publisher + PAT) and `ovsx publish` (Open VSX). Publication itself is the user's call — never auto-published.
-- `README.md` written automatically at the project root, in English (`@rules/readme.md`): objective, features, stack, tree, contribution points (commands/views/settings/keybindings), prerequisites (the `sf` CLI + optional Salesforce pack recommendation if the integration is on), installation, run (F5), build, package.
+- `README.md` written automatically at the project root, in English (`@references/rules/readme.md`): objective, features, stack, tree, contribution points (commands/views/settings/keybindings), prerequisites (the `sf` CLI + optional Salesforce pack recommendation if the integration is on), installation, run (F5), build, package.
 - **`CLAUDE.md`** written at the generated project root (in the user's language), recording the extension's identity for future sessions:
 
   ```markdown
@@ -85,7 +83,7 @@ Apply `@rules/verification.md` — both the executable commands (§A, blocking w
 
   ## Origin
 
-  Framework: vscode v2.0.2
+  Framework: vscode v[framework version]
 
   ## Business context
 
@@ -103,63 +101,24 @@ Apply `@rules/verification.md` — both the executable commands (§A, blocking w
   - Publish a version: `/vscode-release` (turns the accumulated `[Unreleased]` changelog into a dated version and raises the version number)
   ```
 
-  `[nom-extension]` = `displayName`. The version here is the **framework** version declared at the top of the framework `CLAUDE.md` (currently 2.0.2), not the extension's own version (which starts at 1.0.0 in `package.json` / `docs/release/CHANGELOG.md`). Replace the `Deviations` list with every deviation validated via the Phase 4/5 deviation protocol (`- [deviation] — reason: [justification]`); if none, keep `- None`.
+  `[nom-extension]` = `displayName`. `[framework version]` = the `Framework version:` value at the top of the generator's `CLAUDE.md`, not the extension's own version (which starts at 1.0.0 in `package.json` / `docs/release/CHANGELOG.md`). Replace the `Deviations` list with every deviation validated via the Phase 4/5 deviation protocol (`- [deviation] — reason: [justification]`); if none, keep `- None`.
 
-- **`.claude/settings.json`** written at the generated project root so the extension stays self-enforced in later maintenance sessions:
-
-  ```json
-  {
-    "permissions": {
-      "allow": [
-        "Bash(npm run lint:*)",
-        "Bash(npm run typecheck:*)",
-        "Bash(npm run build:*)",
-        "Bash(npm test:*)",
-        "Read",
-        "Write",
-        "Edit"
-      ],
-      "deny": [
-        "Read(**/.env)",
-        "Read(**/.env.*)",
-        "Read(**/secrets/**)",
-        "Write(**/.env)",
-        "Write(**/.env.*)",
-        "Write(**/secrets/**)",
-        "Edit(**/.env)",
-        "Edit(**/.env.*)",
-        "Edit(**/secrets/**)",
-        "Write(**/node_modules/**)",
-        "Write(**/dist/**)",
-        "Write(**/out/**)",
-        "Write(**/*.vsix)"
-      ]
-    },
-    "hooks": {
-      "Stop": [{ "hooks": [{ "type": "command", "command": "npm run lint" }] }]
-    }
-  }
-  ```
-
-  The `Stop` hook runs the fast static check at the end of each turn. Note in the README that the user can tune or remove it.
+- **`.claude/settings.json`** written at the generated project root so the extension stays self-enforced in later maintenance sessions. Run `node "${CLAUDE_SKILL_DIR}/../../scripts/write-delivery-files.mjs" <project-root>`. Template: `.claude/templates/delivery/settings.delivered.json`, whose `Stop` hook runs `npm run lint`, the fast static check at the end of each turn. Note in the README that the user can tune or remove the hook. If Node cannot run the script, say so and copy the template by hand (shell copy).
 
   **Deny anchoring (deliberate):** no deny pattern may ever match `docs/release/CHANGELOG.md` (written at delivery and by the maintenance/release skills). A build-output deny whose folder name could collide with it (e.g. `release/`) is **anchored to the project root** — `Write(release/**)`, never the unanchored `Write(**/release/**)`. Keep this anchoring when adding deny patterns.
 
-- **`docs/sessions/SESSION_[app_name]_S0.md`** written at the project root (create `docs/sessions/`) — the **delivery baseline** session, produced automatically here, no user action. Apply the `/vscode-save-session` template as-is (that skill stays the single source of the format) with `[N]` **forced to `0`**: `Completed phase: 5 — Development`, `Next phase: — (delivered — maintenance via /vscode-load-project)`, every delivered batch checked, locked decisions and open points filled. **Overwrite** it if it already exists (Phase 5 replayed). `S0` is reserved for this baseline; manual `/vscode-save-session` saves keep numbering from `1`. It lives under `docs/`, so `.vscodeignore` already keeps it out of the `.vsix`.
-- Confirm `docs/specs/` is present and consistent with the delivered code.
-
-## Test batch — only if Phase 1 tests = Yes
-
-Add a final dedicated batch: announce `Batch [final]/[total] — src/test/ + dev dependencies`. Deliver `src/test/` (per `@rules/tests.md`: activation test via `vscode.commands.getCommands`, model tests with stubbed externals, no real `sf`/network), `.vscode-test.mjs`, the `pretest` (`tsc` → `out/`) + `"test": "vscode-test"` scripts, and the dev dependencies (`@vscode/test-cli`, `@vscode/test-electron`, `mocha`, `@types/mocha`). Append the `npm test` instruction to the README.
+- **`docs/sessions/SESSION_[app_name]_S0.md`** frozen: rewritten one last time from the `/vscode-save-session` template with `Completed phase: 5 - Development`, `Next phase: - (delivered - maintenance via /vscode-load-project)`, the creation plan listed as `done`, locked decisions, validated deviations and open points filled, and the status line `frozen on <YYYY-MM-DD>`. It lives under `docs/`, so `.vscodeignore` already keeps it out of the `.vsix`.
+- Confirm `docs/specs/` is present and consistent with the delivered code, then run `static-checks.mjs` and `check-contract.mjs` again: point 15 (versions, root mirror) and the delivery files must be clean.
+- **`.vsix` packaging**: last step, once the README, the `LICENSE` and the root `CHANGELOG.md` exist: run `npm run package` (`vsce package`) to produce the `.vsix` at the project root. A failure is blocking and fixed like any discrepancy (new plan sub-task). Document the publication commands without imposing a target: `vsce publish` (VS Code Marketplace, needs a publisher + PAT) and `ovsx publish` (Open VSX). Publication itself is the user's call — never auto-published.
 
 ## Final delivery summary
 
-Once the last batch (plus the test batch if any) is delivered, close Phase 5 with a **delivery summary** in the user's language. **Make every file and the project folder a clickable Markdown link** `[label](path)`, each path pointing to the real on-disk location under the project root (relative to the project root, or absolute if the project root lies outside the current workspace). **Valid link syntax (mandatory)**: a Markdown link destination cannot contain spaces unless wrapped in angle brackets. When the path contains spaces (typical of absolute Windows paths), wrap the destination in `<…>` and use forward slashes, e.g. `[README.md](<E:/Informatique/1-projects/.../my-extension/README.md>)`. Without spaces, a plain relative path is fine. List:
+Once the plan is `done` and the delivery files are written, close Phase 5 with a **delivery summary** in the user's language. **Make every file and the project folder a clickable Markdown link** `[label](path)`, each path pointing to the real on-disk location under the project root (relative to the project root, or absolute if the project root lies outside the current workspace). **Valid link syntax (mandatory)**: a Markdown link destination cannot contain spaces unless wrapped in angle brackets. When the path contains spaces (typical of absolute Windows paths), wrap the destination in `<…>` and use forward slashes, e.g. `[README.md](<E:/Informatique/1-projects/.../my-extension/README.md>)`. Without spaces, a plain relative path is fine. List:
 
 - **Project folder** — the project root (clickable).
 - **README.md** — how to run, stack, tree, contribution points (clickable).
 - **Generated `CLAUDE.md`** — the extension identity for future sessions (clickable).
-- **Documentation — phase specs** — one clickable link each: `docs/specs/01-scoping.md`, `docs/specs/02-featuring.md`, `docs/specs/03-surfaces.md`, `docs/specs/04-architect.md`, plus the delivery baseline `docs/sessions/SESSION_[app_name]_S0.md`.
+- **Documentation - phase specs and plan** - one clickable link each: `docs/specs/01-scoping.md`, `docs/specs/02-featuring.md`, `docs/specs/03-surfaces.md`, `docs/specs/04-architect.md`, `docs/specs/05-solution-design.md`, the plan `docs/plans/000-create-<app-slug>.md`, plus the frozen session `docs/sessions/SESSION_[app_name]_S0.md`.
 - **The `.vsix`** — the packaged artifact (clickable, if produced).
 - **How to run** — the key commands (also in the README):
 
@@ -178,5 +137,5 @@ The summary points to the documents; it does not restate them.
 
 ## Post-delivery adjustments
 
-Isolated fix on the affected file + direct dependencies. Deliver the complete fixed file.
-After resolving an anomaly: cleanup report (`@rules/architecture.md`) then offer `Do you want to remember this point? /vscode-save-memory`.
+- Before the delivery summary: a discrepancy is fixed by a new plan sub-task executed by the executor (see End of plan), then the cleanup report (`@references/rules/architecture.md`) and the offer `Do you want to remember this point? /vscode-save-memory`.
+- After the delivery summary, Phase 5 is closed: route any change to `/vscode-fix-issue` or `/vscode-add-feature`, which record it under `[Unreleased]` in `docs/release/CHANGELOG.md` and refresh the README when needed.

@@ -2,7 +2,7 @@
 
 ## Model → Controller → View escalation
 
-- **Model**: raises explicit business errors (classes extending `Error`, defined in `src/models/errors.ts`, with a fixed `name`) **or** returns `Result<T>` (`@rules/architecture.md`).
+- **Model**: raises explicit business errors (classes extending `Error`, defined in `src/models/errors.ts`, with a fixed `name`) **or** returns `Result<T>` (`@references/rules/architecture.md`).
 - **Controller**: catches in the command handler / message router. **Never lets a raw exception escape a command handler** (VS Code shows an ugly "command failed" popup with a stack). Maps the failure to a native notification.
 - **View**: never handles error logic — a tree/webview only renders; the controller drives notifications.
 
@@ -62,7 +62,7 @@ vscode.commands.registerCommand(CMD.ORG_REFRESH, async () => {
 - Destructive confirmations (delete, logout, remove org): `showWarningMessage(..., { modal: true }, action)` — never an unguarded action.
 - Error handling on all fallible operations: `child_process` (sf calls), `workspace.fs`, JSON parsing, webview messages.
 - Unexpected errors: never let a command handler throw — wrap the body, log to the channel, show a generic error notification.
-- User-facing messages go through i18n if enabled (`vscode.l10n.t`, `@rules/i18n.md`).
+- User-facing messages go through i18n if enabled (`vscode.l10n.t`, `@references/rules/i18n.md`).
 - Long operations: wrap in `withProgress` so the user sees activity; cancellation token honored where relevant.
 
 ## Anti-patterns — what NOT to do
@@ -76,4 +76,4 @@ vscode.commands.registerCommand(CMD.ORG_REFRESH, async () => {
 
 ## Integrity verification
 
-Detailed in `@rules/verification.md`. Key points: business errors raised or returned as `Result<T>` in the model, caught in the controller, surfaced through native notifications + the `OutputChannel`; no raw throw out of a command handler; no stack trace or secret in a notification (detail goes to the `OutputChannel`); no silently swallowed `catch`; no custom toast/dialog built inside a webview; user-facing wording decided by the controller (via i18n when enabled).
+Detailed in `@references/rules/verification.md`. Key points: business errors raised or returned as `Result<T>` in the model, caught in the controller, surfaced through native notifications + the `OutputChannel`; no raw throw out of a command handler; no stack trace or secret in a notification (detail goes to the `OutputChannel`); no silently swallowed `catch`; no custom toast/dialog built inside a webview; user-facing wording decided by the controller (via i18n when enabled).

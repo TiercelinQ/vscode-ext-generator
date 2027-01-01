@@ -7,12 +7,12 @@ Conditional — enabled if Phase 1 tests = `Yes`.
 If enabled:
 
 - Test setup mandatory in the architectural contract (Phase 4).
-- Dedicated extra batch in Phase 5 (Small: 4 batches · Medium/Large: 5 batches).
+- In the creation plan (`@references/rules/plan.md` § 5): `.vscode-test.mjs`, the `pretest` script and the dev dependencies in T1, `src/test/global.d.ts` and the activation test in T2, then a tests sub-task in each feature task (the tests listed in its solution design entry).
 - Dev dependencies added (`@vscode/test-cli`, `@vscode/test-electron`, `mocha`, `@types/mocha`).
 
 If disabled:
 
-- No test files, no extra batch. Batch count unchanged (Small: 3 · Medium/Large: 4).
+- No test files, no tests sub-task in the plan.
 
 ---
 
@@ -36,7 +36,7 @@ export default defineConfig({ files: "out/**/*.test.js" });
 >
 > **Windows caveat**: `@vscode/test-electron` mishandles **spaces in the absolute project path** (it splits the dev path at the space → `Cannot find module 'e:\…'`). Run `npm test` from a path without spaces, or document it. A `Error mutex already exists` line when another VS Code instance of the same version is open is non-fatal noise.
 
-> **Mocha globals under TypeScript 6** (mandatory): ship `src/test/global.d.ts` with a single line — `/// <reference types="mocha" />`. Since TypeScript 6, `tsc` no longer auto-includes `@types/mocha`'s global TDD declarations, so every test file fails typecheck with `TS2593 Cannot find name 'suite' / 'test'` without it. Keep the reference in this dedicated `.d.ts`; do **not** add `mocha` to a tsconfig `types` array — that would break a no-tests project (where `mocha` is not installed → `Cannot find type definition file for 'mocha'`). The `.d.ts` exists only in the tests batch. See `@rules/config.md` (test stack also requires **Node ≥ 22**).
+> **Mocha globals under TypeScript 6** (mandatory): ship `src/test/global.d.ts` with a single line — `/// <reference types="mocha" />`. Since TypeScript 6, `tsc` no longer auto-includes `@types/mocha`'s global TDD declarations, so every test file fails typecheck with `TS2593 Cannot find name 'suite' / 'test'` without it. Keep the reference in this dedicated `.d.ts`; do **not** add `mocha` to a tsconfig `types` array — that would break a no-tests project (where `mocha` is not installed → `Cannot find type definition file for 'mocha'`). The `.d.ts` exists only when tests are on (plan task T2). See `@references/rules/config.md` (test stack also requires **Node ≥ 22**).
 
 ---
 
@@ -113,4 +113,4 @@ suite("org.model", () => {
 
 ## Integrity verification
 
-Detailed in `@rules/verification.md`. Key points: if enabled, `.vscode-test.mjs` present, `pretest` compiles to `out/`, `npm test` exit 0, dev dependencies present, each major area has a matching test (Phase 4 mapping).
+Detailed in `@references/rules/verification.md`. Key points: if enabled, `.vscode-test.mjs` present, `pretest` compiles to `out/`, `npm test` exit 0, dev dependencies present, each major area has a matching test (Phase 4 mapping).

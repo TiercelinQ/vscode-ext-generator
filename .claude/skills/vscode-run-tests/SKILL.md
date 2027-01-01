@@ -25,7 +25,8 @@ A short report in the user's language stating what passed, with command output a
 
 ## Steps
 
-1. **Apply `@rules/verification.md §A`** in order:
+1. **Apply `@references/rules/verification.md §A`** in order. Run it with `node "${CLAUDE_SKILL_DIR}/../../scripts/run-verification.mjs" <project-root>` (add `--package` when packaging is requested): it runs the commands below, stops at the first failure and prints a command / status / duration table, then the first error lines of the failing command (exit 0 all green, 1 a command failed). If Node is not available or the script exits 4, run the commands by hand:
+
    ```
    npm install
    npm run typecheck            # tsc --noEmit — expect clean
@@ -37,13 +38,13 @@ A short report in the user's language stating what passed, with command output a
 2. **Capture output**. A non-zero exit or any reported error is a failure — quote the relevant lines.
 3. **Functional smoke** (cannot be a shell command): note that the user should launch F5 (Extension Development Host) to confirm activation, commands, and views — state this explicitly.
 4. **Report** (in the user's language): which commands passed, with proof. On failure: name the command, the `file:line`, and hand off to `/vscode-fix-issue` for the root cause (do not patch here unless the user asks).
-5. If the **Node/npm environment is not available**: say so plainly, do the static read-through (`@rules/verification.md §B`), and list the exact commands the user must run themselves. Never claim a clean typecheck you could not execute.
+5. If the **Node/npm environment is not available**: say so plainly, do the static read-through (`@references/rules/verification.md §B`), and list the exact commands the user must run themselves. Never claim a clean typecheck you could not execute.
 
 ## Test creation policy
 
-- Tests are opt-in at Phase 1. If enabled, the suite (`@vscode/test-cli` + Mocha) was delivered in its dedicated batch — run it (`npm test`).
+- Tests are opt-in at Phase 1. If enabled, the suite (`@vscode/test-cli` + Mocha) was delivered by the tests sub-task of each feature task of the creation plan - run it (`npm test`).
 - **Do not create a test suite if the project has none.** The default verification is typecheck + lint + build + package.
-- If the user **explicitly asks** to add tests later: follow `@rules/tests.md` (`@vscode/test-cli` + Mocha, `.vscode-test.mjs`, `pretest` → `out/`, layer coverage, stubbed externals). Confirm scope, then add the dev dependencies + config + the `"test"` script.
+- If the user **explicitly asks** to add tests later: follow `@references/rules/tests.md` (`@vscode/test-cli` + Mocha, `.vscode-test.mjs`, `pretest` → `out/`, layer coverage, stubbed externals). Confirm scope, then add the dev dependencies + config + the `"test"` script.
 
 ## Anti-patterns — what NOT to do
 

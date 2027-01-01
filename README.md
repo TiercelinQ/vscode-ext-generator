@@ -13,14 +13,14 @@ Unified edition: the full generation pipeline **plus** post-delivery maintenance
 A structured prompt system that generates complete, marketplace-ready VS Code extensions through a 5-phase cycle, then maintains them:
 
 1. **Scoping** - parameters (i18n, tests, webview, Salesforce CLI, icon) + conservative `engines.vscode` floor. No palette: VS Code themes every native surface automatically.
-2. **Featuring** - structured feature sheet, explicit out-of-scope, locked sizing
+2. **Featuring** - structured feature sheet, explicit out-of-scope
 3. **Surfaces** - map features onto contribution points (commands, tree views, status bar, menus, optional webview); for ≥2 webview features, a hosting model (single hub vs one tab per feature); per webview, its type and layout skeleton (semantic regions, still native)
-4. **Architect** - full file tree, contribution-points table, manifest map, state map - locked before any code is written
-5. **Development** - auto-chained batch delivery, `.vsix` packaging
+4. **Architect** - full file tree, contribution-points table, manifest map, state map, solution design (extension-wide + one entry per feature) - locked before any code is written - then the creation plan, validated
+5. **Development** - the plan executed task by task, to the letter, by the `vscode-executor` agent (Sonnet), then the `.vsix` packaging
 
-Each phase writes a spec in the user's language to `docs/specs/` (`01-scoping` … `04-architect`); the contract is the source of truth.
+Each phase writes a spec in the user's language to `docs/specs/` (`01-scoping` … `05-solution-design`); the contract and the solution design are the source of truth. Every plan (creation and maintenance) lives in `docs/plans/` as `NNN-<type>-<slug>.md` (`.claude/references/rules/plan.md`).
 
-**Maintenance commands**: `/vscode-add-feature` (add a feature, contract-compliant — explicit contract-diff validation before writing), `/vscode-trace-feature` (trace behavior), `/vscode-fix-issue` (root-cause debugging with a decision tree), `/vscode-refactor-code` (validated, behavior-preserving), `/vscode-release` (cut a SemVer release from the accumulated changelog), `/vscode-run-tests` (executable verification). Plus `/vscode-load-project` (unified take-over confirmation) and `/vscode-generate-readme` to load/document existing extensions. Session resume is handled by `/vscode-app` (option 2 or a pasted SESSION block).
+**Maintenance commands**: `/vscode-add-feature` (add a feature, contract-compliant — contract diff and design entry validated, then a plan run by the executor), `/vscode-trace-feature` (trace behavior), `/vscode-fix-issue` (root-cause debugging with a decision tree), `/vscode-refactor-code` (validated, behavior-preserving), `/vscode-release` (cut a SemVer release from the accumulated changelog), `/vscode-run-tests` (executable verification). Plus `/vscode-load-project` (unified take-over confirmation) and `/vscode-generate-readme` to load/document existing extensions. Session resume is handled by `/vscode-app` (option 2 or a pasted SESSION block).
 
 Every generated extension follows the same MVC architecture, native VS Code theming, and security rules (webview CSP + nonce, validated input, secrets in `SecretStorage`).
 
@@ -79,10 +79,10 @@ Then in Claude Code:
 | ----------------------- | -------------------------------------------------- |
 | `/vscode-app`           | Start menu (4 entry points incl. maintenance)      |
 | `/vscode-p1-scoping`    | Scoping - parameters + engine floor                |
-| `/vscode-p2-featuring`  | Featuring - requirements sheet + locked sizing     |
+| `/vscode-p2-featuring`  | Featuring - requirements sheet                     |
 | `/vscode-p3-surfaces`  | Surfaces - contribution points + UX                |
-| `/vscode-p4-architect`  | Architect - locked architecture contract           |
-| `/vscode-p5-development`| Auto-chained batch delivery + `.vsix`              |
+| `/vscode-p4-architect`  | Architect - locked contract + solution design, plan |
+| `/vscode-p5-development`| Plan execution (executor agent) + `.vsix`          |
 | `/vscode-add-feature`   | Add a feature to a shipped extension (contract diff first) |
 | `/vscode-trace-feature` | Trace a feature across the layers                  |
 | `/vscode-fix-issue`     | Fix a bug - decision tree, root cause              |
@@ -110,8 +110,9 @@ my-extension/
 ├── CLAUDE.md                      # Extension identity (origin, business context, deviations)
 ├── .claude/settings.json          # Guardrails + lint hook (self-enforced)
 ├── docs/release/CHANGELOG.md      # SemVer changelog (Keep a Changelog), canonical source
-├── docs/specs/                    # Generation specs (user's language): 01-scoping … 04-architect
-├── docs/sessions/SESSION_<Ext>_S0.md  # Delivery baseline session (auto, end of Phase 5)
+├── docs/specs/                    # Generation specs (user's language): 01-scoping … 05-solution-design
+├── docs/plans/                    # Creation and maintenance plans: NNN-<type>-<slug>.md
+├── docs/sessions/SESSION_<Ext>_S0.md  # Phase 5 session (auto: living during Phase 5, frozen at delivery)
 ├── l10n/ · package.nls*.json      # i18n (if enabled)
 ├── media/                         # webview assets (if webview)
 ├── resources/                     # extension icon
@@ -127,7 +128,7 @@ my-extension/
 
 ## Versioning & changelog
 
-Every generated extension carries a SemVer version and a changelog at `docs/release/CHANGELOG.md` (Keep a Changelog format, written in English). Maintenance skills (`add-feature`, `fix-issue`, `refactor-code`) accumulate entries under `## [Unreleased]`; `/vscode-release` freezes them into a dated version block and bumps the version source (`package.json` version) plus the root `CHANGELOG.md` mirror required by vsce/marketplace (the canonical source stays `docs/release/CHANGELOG.md`; `docs/**` is excluded from the `.vsix`). The version is never bumped silently. See `rules/versioning.md`.
+Every generated extension carries a SemVer version and a changelog at `docs/release/CHANGELOG.md` (Keep a Changelog format, written in English). Maintenance skills (`add-feature`, `fix-issue`, `refactor-code`) accumulate entries under `## [Unreleased]`; `/vscode-release` freezes them into a dated version block and bumps the version source (`package.json` version) plus the root `CHANGELOG.md` mirror required by vsce/marketplace (the canonical source stays `docs/release/CHANGELOG.md`; `docs/**` is excluded from the `.vsix`). The version is never bumped silently. See `references/rules/versioning.md`.
 
 ---
 
@@ -139,7 +140,7 @@ VS Code themes every native surface (commands, tree views, status bar, quick pic
 
 ## Security
 
-`.claude/rules/security.md` is non-negotiable, applied to 100% of generated extensions: webview isolation (strict CSP + nonce, `asWebviewUri`, minimal `localResourceRoots`), every untrusted input validated (webview messages, command args, URIs), secrets only in `SecretStorage`, and any CLI call (`sf`) through `cross-spawn` with an argument array (no shell injection). `/vscode-fix-issue` and `/vscode-add-feature` always route through it.
+`.claude/references/rules/security.md` is non-negotiable, applied to 100% of generated extensions: webview isolation (strict CSP + nonce, `asWebviewUri`, minimal `localResourceRoots`), every untrusted input validated (webview messages, command args, URIs), secrets only in `SecretStorage`, and any CLI call (`sf`) through `cross-spawn` with an argument array (no shell injection, no binary taken from the current directory). `/vscode-fix-issue` and `/vscode-add-feature` always route through it.
 
 ---
 
@@ -148,9 +149,19 @@ VS Code themes every native surface (commands, tree views, status bar, quick pic
 - [GUIDE.md](GUIDE.md) - full usage guide (FR)
 - `.claude/webview-ui.md` - the only visual reference (webview `--vscode-*` tokens, CSP + nonce)
 - `.claude/sf-cli-reference/` - `sf` v2 command/flag catalog (`INDEX.md` + 8 capability files), the source of truth for sf commands — consulted by section when the Salesforce integration is on
-- `.claude/rules/` - domain rules:
+- `.claude/references/rules/` - domain rules:
   - `architecture.md` · `manifest.md` · `webview.md` · `state.md` · `errors.md` · `security.md` · `i18n.md` · `config.md` · `tests.md` · `sf-cli.md` · `readme.md` · `versioning.md`
+  - `plan.md` - plans in `docs/plans/`: naming, work-order format, ticking, stop conditions, resume
   - `verification.md` - single source of truth for executable + static checks
+- `.claude/agents/` - Sonnet sub-agents:
+  - `vscode-executor.md` - executes one plan task to the letter
+  - `vscode-design-reviewer.md` - read-only review of a draft plan and its design before validation (Phase 4 and maintenance)
+- `.claude/scripts/` - Node scripts the skills and agents call, with a manual fallback when they cannot run:
+  - `read-section.mjs` · `outline.mjs` - targeted reads of plans, specs, rules and existing code (executor, reviewer)
+  - `check-contract.mjs` · `check-ids.mjs` · `static-checks.mjs` · `run-verification.mjs` - contract, contribution ids, static and executable checks
+  - `write-delivery-files.mjs` - delivered `.claude/settings.json` (Phase 5)
+  - `bump-release.mjs` - version bump and root changelog mirror (release)
+  - `search-sf-catalog.mjs` - `sf` command and flag lookup in `sf-cli-reference/`
 
 ---
 

@@ -85,11 +85,11 @@ function getNonce(): string {
 
 - All local resources (script, codicon CSS, images) are referenced through `webview.asWebviewUri(...)`; set `localResourceRoots` to the extension's `dist`/`media` folders only.
 - `<script nonce="${nonce}" src="${scriptUri}">` — never an inline handler (`onclick=`), never a CDN.
-- Detail and rationale: @rules/security.md / @rules/webview.md.
+- Detail and rationale: @references/rules/security.md / @references/rules/webview.md.
 
 ## Message passing (typed)
 
-The webview and the extension host never share memory — they exchange **typed** messages. The full protocol (the `src/types.ts` message union, host-side routing + incoming-message validation, the `ready` handshake for the initial state, `setState`/`getState`) lives in **`@rules/webview.md` — "Typed message bridge"**, the single source. On the **webview (UI) side**, the script only renders host state and forwards user intents; it holds no business logic and no secret:
+The webview and the extension host never share memory — they exchange **typed** messages. The full protocol (the `src/types.ts` message union, host-side routing + incoming-message validation, the `ready` handshake for the initial state, `setState`/`getState`) lives in **`@references/rules/webview.md` — "Typed message bridge"**, the single source. On the **webview (UI) side**, the script only renders host state and forwards user intents; it holds no business logic and no secret:
 
 ```ts
 // webview script — render on a host message, forward intents (never business logic)
@@ -136,7 +136,7 @@ A **closed vocabulary** of semantic landmarks. Each maps to one grid area; these
 
 ### Data table (inside `<main>`)
 
-When a feature renders tabular data in the webview, use a semantic `<table>` inside `<main>` (or a `<section>`), styled with `--vscode-*` tokens (flat, `border-radius: 0`). **Columns are sortable ascending and descending**: each sortable `<th>` is clickable (or wraps a `<button>`); a click sorts by that column, a second click reverses the direction. Reflect the state with `aria-sort="ascending" | "descending"` and a codicon `chevron-up` / `chevron-down` indicator on the active column (none on the others). One sort column at a time; the ordering runs in the webview script over the host-provided rows (no business logic beyond ordering — the host stays the source of the data). A single-column list of items is a native `TreeView`, not a webview table; its ordering is a `TreeDataProvider` concern, outside this reference.
+When a feature renders tabular data in the webview, use a semantic `<table>` inside `<main>` (or a `<section>`), styled with `--vscode-*` tokens (flat, `border-radius: 0`). **Every data column is sortable ascending and descending**, only the actions column is excluded: each data-column `<th>` is clickable (or wraps a `<button>`); a click sorts by that column, a second click reverses the direction. Reflect the state with `aria-sort="ascending" | "descending"` and a codicon `chevron-up` / `chevron-down` indicator on the active column (none on the others). One sort column at a time; digits inside text sort numerically (`Intl.Collator` with `numeric: true`), numbers and dates compare by value; the ordering runs in the webview script over the host-provided rows (no business logic beyond ordering — the host stays the source of the data). A single-column list of items is a native `TreeView`, not a webview table; its ordering is a `TreeDataProvider` concern, outside this reference.
 
 ### Skeletons (pick one, or compose)
 
@@ -168,8 +168,8 @@ main   { grid-area: main; overflow: auto; }
 - **Compose** beyond the table only from the same five landmarks (declare an explicit `grid-template-areas`). No other top-level region.
 - Gaps/sizing via `--space-*`; separators via `--vscode-panel-border`; surfaces via `--vscode-editor-background` / `--vscode-sideBar-background`. Flat (`border-radius: 0`).
 - **Nav / aside labels word-wrap** within the `minmax(160px, 240px)` column (`overflow-wrap: anywhere; white-space: normal`) so long entries stay fully visible — never truncate or ellipsize. (Native tree views are themed by VS Code and are not styled here.)
-- Header/aside layouts breathe better in a **WebviewPanel** (editor tab) than in a narrow docked **WebviewView** — see `@rules/webview.md`.
-- **Multiple webviews** (the *one-tab-per-feature* hosting model, `@rules/webview.md`): each gets its own region map + skeleton, locked per webview in the Phase 4 contract; file convention in `@rules/architecture.md`.
+- Header/aside layouts breathe better in a **WebviewPanel** (editor tab) than in a narrow docked **WebviewView** — see `@references/rules/webview.md`.
+- **Multiple webviews** (the *one-tab-per-feature* hosting model, `@references/rules/webview.md`): each gets its own region map + skeleton, locked per webview in the Phase 4 contract; file convention in `@references/rules/architecture.md`.
 - **Hub** hosting model (one webview for several features): the `<nav>` region switches between feature views — each view is a `section`/`article` set inside `main`, the host posts the active view. A single region map + skeleton covers all the hub's views.
 
 ## Accessibility
