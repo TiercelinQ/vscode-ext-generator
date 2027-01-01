@@ -1,6 +1,6 @@
 # Manifest rules — `package.json` of a VS Code extension
 
-The extension manifest (`package.json`) is the contract between the extension and VS Code: identity, activation, and every contribution point (commands, views, menus, settings, keybindings). It is locked in the Phase 4 architectural contract (`@rules/architecture.md`).
+The extension manifest (`package.json`) is the contract between the extension and VS Code: identity, activation, and every contribution point (commands, views, menus, settings, keybindings). It is locked in the Phase 4 architectural contract (`@references/rules/architecture.md`).
 
 ## Identity + engine
 
@@ -16,7 +16,7 @@ The extension manifest (`package.json`) is the contract between the extension an
   "main": "./dist/extension.js",
   "icon": "resources/icon.png",        // 128px+ (if provided in Phase 1)
   "repository": { "type": "git", "url": "" },  // recommended — `vsce package` warns if absent (or pass --allow-missing-repository)
-  "l10n": "./l10n"                      // only if i18n enabled — @rules/i18n.md
+  "l10n": "./l10n"                      // only if i18n enabled — @references/rules/i18n.md
 }
 ```
 
@@ -24,7 +24,7 @@ The extension manifest (`package.json`) is the contract between the extension an
 
 - `engines.vscode` policy: **conservative floor** (a version ~6-12 months old) for broad compatibility. Verify the current VS Code version at generation time (release notes / `npm view @types/vscode versions`) and pin the `@types/vscode` dev dependency to **match the floor exactly** (e.g. floor `^1.96.0` → `@types/vscode": "1.96.0"`). The runtime engine floor and the types floor must agree, otherwise you can call an API the floor does not have.
 - `version`: semver, starts at `1.0.0`.
-- Strings shown to the user in the manifest (`displayName`, `description`, command `title`, config `description`) are localizable via `%key%` placeholders resolved from `package.nls.json` — only when i18n is enabled (`@rules/i18n.md`).
+- Strings shown to the user in the manifest (`displayName`, `description`, command `title`, config `description`) are localizable via `%key%` placeholders resolved from `package.nls.json` — only when i18n is enabled (`@references/rules/i18n.md`).
 
 ## Activation events
 
@@ -83,8 +83,8 @@ Declare only what the v1.0 features require. Each id must match `src/constants.t
 - **`when` clauses**: scope menus/keybindings precisely (`view ==`, `viewItem ==`, custom context keys via `vscode.commands.executeCommand("setContext", ...)`). Never contribute a global keybinding without a `when`.
 - **Context values**: a tree item's `contextValue` drives `view/item/context` `when: viewItem == ...`. Keep these values in `constants.ts`.
 - **Views**: a sidebar feature contributes a `viewsContainer` (activity-bar icon) + a `view`. Reuse the built-in `explorer`/`scm` containers only when it genuinely belongs there.
-- **Webview surface**: the default **WebviewPanel** (editor tab) is opened by a **command** — contribute only a `contributes.commands` entry, **no** `viewsContainer`/`view`. A **WebviewView** (docked in the sidebar) instead contributes a `viewsContainer` + a `view` with `"type": "webview"`, backed by a registered provider (`@rules/webview.md`). **One tab per feature** = multiple `viewType` ids, each panel its own open command; a **hub** webview contributes a **single** command/`viewType` regardless of how many features it hosts (hosting model — `@rules/webview.md`).
-- **Configuration**: settings keys are `myext.*`, declared here with `type`/`default`/`description`/`scope`, read through `models/configuration.ts` (`@rules/state.md`). Never read a setting by a hardcoded key elsewhere.
+- **Webview surface**: the default **WebviewPanel** (editor tab) is opened by a **command** — contribute only a `contributes.commands` entry, **no** `viewsContainer`/`view`. A **WebviewView** (docked in the sidebar) instead contributes a `viewsContainer` + a `view` with `"type": "webview"`, backed by a registered provider (`@references/rules/webview.md`). **One tab per feature** = multiple `viewType` ids, each panel its own open command; a **hub** webview contributes a **single** command/`viewType` regardless of how many features it hosts (hosting model — `@references/rules/webview.md`).
+- **Configuration**: settings keys are `myext.*`, declared here with `type`/`default`/`description`/`scope`, read through `models/configuration.ts` (`@references/rules/state.md`). Never read a setting by a hardcoded key elsewhere.
 - **Icons in contributions**: `$(codicon-id)` for command icons; a `resources/*.svg` for a view container icon.
 
 ## `.vscodeignore`
@@ -107,7 +107,7 @@ eslint.config.mjs
 .vscode-test.mjs
 ```
 
-Ship `dist/`, `package.json`, `package.nls*.json`, `l10n/`, `media/`, `resources/`, `README.md`, `CHANGELOG.md`, `LICENSE`. The shipped `CHANGELOG.md` is the **root** file — a **derived mirror** (released blocks only) required by vsce/marketplace; the **canonical** changelog is `docs/release/CHANGELOG.md`, which is excluded here (`docs/**`) and never ships. The mirror is regenerated from the canonical at each release (`@rules/versioning.md`). **Exclude `node_modules/**`**: esbuild bundles every dependency into `dist/extension.js`, so shipping `node_modules` would only bloat the `.vsix` with already-bundled code.
+Ship `dist/`, `package.json`, `package.nls*.json`, `l10n/`, `media/`, `resources/`, `README.md`, `CHANGELOG.md`, `LICENSE`. The shipped `CHANGELOG.md` is the **root** file — a **derived mirror** (released blocks only) required by vsce/marketplace; the **canonical** changelog is `docs/release/CHANGELOG.md`, which is excluded here (`docs/**`) and never ships. The mirror is regenerated from the canonical at each release (`@references/rules/versioning.md`). **Exclude `node_modules/**`**: esbuild bundles every dependency into `dist/extension.js`, so shipping `node_modules` would only bloat the `.vsix` with already-bundled code.
 
 ## Anti-patterns — what NOT to do
 
@@ -120,4 +120,4 @@ Ship `dist/`, `package.json`, `package.nls*.json`, `l10n/`, `media/`, `resources
 
 ## Integrity verification
 
-Detailed in `@rules/verification.md`. Key points: `activationEvents` minimal and auto-generated (never `"*"`); every `contributes.commands` entry has a registered handler and every handler has its contribution; command/view/config ids match `src/constants.ts`; keybindings and menus carry a `when` clause; `engines.vscode` and `@types/vscode` pinned to the same conservative floor; `main` = `dist/extension.js` and `.vscodeignore` excludes sources/tests/specs.
+Detailed in `@references/rules/verification.md`. Key points: `activationEvents` minimal and auto-generated (never `"*"`); every `contributes.commands` entry has a registered handler and every handler has its contribution; command/view/config ids match `src/constants.ts`; keybindings and menus carry a `when` clause; `engines.vscode` and `@types/vscode` pinned to the same conservative floor; `main` = `dist/extension.js` and `.vscodeignore` excludes sources/tests/specs.

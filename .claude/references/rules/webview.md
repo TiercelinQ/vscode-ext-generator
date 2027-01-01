@@ -5,7 +5,7 @@
 ## When a webview, when a native surface
 
 Prefer native surfaces. Use a webview only when the UI cannot be expressed as a tree view, status bar, quick pick, or settings:
-- **WebviewPanel** (`window.createWebviewPanel`) — a full **editor tab**, opened on demand by a command. **Default choice**: it gets the whole editor area, opens/closes like a document, and needs **no** view container (just a `contributes.commands` entry — `@rules/manifest.md`).
+- **WebviewPanel** (`window.createWebviewPanel`) — a full **editor tab**, opened on demand by a command. **Default choice**: it gets the whole editor area, opens/closes like a document, and needs **no** view container (just a `contributes.commands` entry — `@references/rules/manifest.md`).
 - **WebviewView** (`registerWebviewViewProvider`) — docked in a sidebar/panel view container, like a tree view. Use it only when the UI must stay **persistently docked** next to the tree views; it costs an extra `viewsContainer` + `view` contribution and a registered provider.
 
 A list/tree of items is a `TreeDataProvider`, not a webview. A confirmation is a `showQuickPick`/`showWarningMessage`, not a webview.
@@ -15,7 +15,7 @@ A list/tree of items is a `TreeDataProvider`, not a webview. A confirmation is a
 When **two or more features** need webview UI, decide **once** how they are hosted (Phase 3 — `/vscode-p3-surfaces`, locked in the Phase 4 contract). This is **orthogonal** to single-instance, which always applies per webview (below):
 
 - **Hub (single webview)** — one `viewType`, one open command, one panel. The features are views **inside** the same webview, switched by the internal `<nav>` landmark (`webview-ui.md` Panel layout). Lighter surface (one tab, one command); fits features that are views of the **same** dataset/workspace. The host posts the active view in the state; the webview renders the matching view (`section`/`article` set inside `main`).
-- **One tab per feature** — one `viewType` + one open command + one panel **per** feature (the "Multiple webviews" convention below + the namespacing in `@rules/architecture.md`). Each feature opens in its **own** editor tab; fits **independent** features (each behaves like its own document).
+- **One tab per feature** — one `viewType` + one open command + one panel **per** feature (the "Multiple webviews" convention below + the namespacing in `@references/rules/architecture.md`). Each feature opens in its **own** editor tab; fits **independent** features (each behaves like its own document).
 
 - A **single** webview feature is trivially one webview — no decision.
 - The Phase 4 contract records the model: the `viewType`(s), the open command(s), and — for a hub — the **feature → view map**. Both models keep **single-instance per webview** (track + `reveal()`, below).
@@ -46,7 +46,7 @@ panel.onDidDispose(() => { currentPanel = undefined; }, undefined, context.subsc
 **Alternative — a `WebviewView` docked in a view container** (only when it must stay persistently docked): register a `WebviewViewProvider`; inside `resolveWebviewView`, set the same `webview.options` and `webview.html = buildHtml(...)`.
 
 - **HTML structure (regions/skeleton)** follows `webview-ui.md` (Panel layout): semantic landmarks `header/nav/main/aside/footer` arranged by a `grid-template-areas` skeleton, styled with `--vscode-*` tokens. The host builder only produces that markup; placement/style lives in `media/*.css`.
-- **Multiple webviews**: one `viewType` id + provider/open-command each — this is the **one-tab-per-feature** hosting model (above). File convention in `@rules/architecture.md`.
+- **Multiple webviews**: one `viewType` id + provider/open-command each — this is the **one-tab-per-feature** hosting model (above). File convention in `@references/rules/architecture.md`.
 - **Single-instance (per webview, both hosting models)**: a command opening a panel tracks its reference and `reveal()`s the existing one rather than spawning a duplicate of the **same** panel. With one tab per feature, track one reference **per** `viewType`.
 - `enableScripts: true` only if the UI needs JS. Keep `localResourceRoots` minimal (`dist`, `media`).
 - `retainContextWhenHidden: true` is costly (keeps the DOM alive) — use only when restoring state on reveal is genuinely expensive; otherwise re-render from a posted state.
@@ -83,7 +83,7 @@ window.addEventListener("message", (e) => render(e.data));   // HostToWebview
 button.addEventListener("click", () => vscode.postMessage({ type: "entity:action", id }));
 ```
 
-- **Validate** every incoming `WebviewToHost` message in the controller (type + fields) before acting — see `@rules/security.md`. Treat it as untrusted input.
+- **Validate** every incoming `WebviewToHost` message in the controller (type + fields) before acting — see `@references/rules/security.md`. Treat it as untrusted input.
 - The webview script **renders and posts intents**; it holds no business logic and no secret.
 - Use `webview.postMessage` for host→webview; `acquireVsCodeApi().postMessage` for webview→host. Persist transient UI state with `vscode.setState`/`getState`, not in the host.
 - **Initial state needs a `ready` handshake — never post it right after creating the webview.** VS Code does **not** buffer `postMessage`: a message sent before the webview script has registered its `message` listener is lost, so the view shows up empty even when state exists. The webview registers its listener, then posts `{ type: "ready" }`; the host replies with the initial state only on `ready`:
@@ -119,4 +119,4 @@ panel.webview.onDidReceiveMessage((msg: WebviewToHost) => {
 
 ## Integrity verification
 
-Detailed in `@rules/verification.md`. Key points (if a webview is enabled): `enableScripts: true` always paired with a strict CSP + a per-render nonce, `localResourceRoots` scoped to `dist`/`media`, every local resource via `webview.asWebviewUri`; the typed message bridge (`src/types.ts`) respected, with the `ready` handshake before the first `postMessage` and every `WebviewToHost` message validated in the controller; no business logic, persistence, or secret inside the webview script; one panel per `viewType` (tracked reference + `reveal()`), `retainContextWhenHidden` off by default; `onDidDispose` and `context.subscriptions` wired; skin/tokens/skeleton per `webview-ui.md` and the hosting model locked in the Phase 4 contract.
+Detailed in `@references/rules/verification.md`. Key points (if a webview is enabled): `enableScripts: true` always paired with a strict CSP + a per-render nonce, `localResourceRoots` scoped to `dist`/`media`, every local resource via `webview.asWebviewUri`; the typed message bridge (`src/types.ts`) respected, with the `ready` handshake before the first `postMessage` and every `WebviewToHost` message validated in the controller; no business logic, persistence, or secret inside the webview script; one panel per `viewType` (tracked reference + `reveal()`), `retainContextWhenHidden` off by default; `onDidDispose` and `context.subscriptions` wired; skin/tokens/skeleton per `webview-ui.md` and the hosting model locked in the Phase 4 contract.

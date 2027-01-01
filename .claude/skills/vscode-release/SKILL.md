@@ -25,9 +25,11 @@ Updated canonical `docs/release/CHANGELOG.md` (a new released block + reset `[Un
 
 The project must be loaded (`/vscode-load-project`, OR `docs/specs/04-architect.md` / README present). If the project root has not been provided in this flow, first ask: `Project root? (folder path)`.
 
-Load context: `@rules/versioning.md` (+ `@rules/verification.md`).
+Load context: `@references/rules/versioning.md` (+ `@references/rules/verification.md`).
 
 ## Step 1 — Read the current state
+
+Run `node "${CLAUDE_SKILL_DIR}/../../scripts/bump-release.mjs" <project-root>` (read-only): its JSON gives the current version, the inferred increment, the three candidate versions and the entry count per category, which covers steps 1 to 3 below; exit 2 = changelog absent (route as in item 1) or version unreadable, exit 3 = nothing to release (step 2). If Node is not available or the script exits 4, read by hand:
 
 1. Read the canonical `docs/release/CHANGELOG.md`.
    - **Absent** → the extension predates the changelog system. Stop and route to `/vscode-load-project` (it proposes the retroactive initialization, seeding the canonical from the root `CHANGELOG.md` if one exists). Do not create it here.
@@ -40,7 +42,7 @@ If `[Unreleased]` has no entry: tell the user there is nothing to release (curre
 
 ## Step 3 — Infer and propose the increment
 
-Apply the inference of `@rules/versioning.md`:
+Apply the inference of `@references/rules/versioning.md`:
 
 1. Any `**BREAKING:**` marker or a `Removed` entry → **MAJOR**.
 2. Else any `Added` entry → **MINOR**.
@@ -48,7 +50,7 @@ Apply the inference of `@rules/versioning.md`:
 
 Compute the three candidate versions from the current one. Ask with `AskUserQuestion` (single question), the inferred increment **first and marked `(recommended)`**:
 
-- `MAJOR → <x+1>.0.0` — [what counts as breaking, per `@rules/versioning.md`: a command/setting removed, a contribution id renamed, the `engines.vscode` floor raised]
+- `MAJOR → <x+1>.0.0` — [what counts as breaking, per `@references/rules/versioning.md`: a command/setting removed, a contribution id renamed, the `engines.vscode` floor raised]
 - `MINOR → <x>.<y+1>.0` — new backward-compatible feature(s)
 - `PATCH → <x>.<y>.<z+1>` — fixes / internal changes only
 
@@ -56,17 +58,17 @@ Show the accumulated `[Unreleased]` entries above the question so the user decid
 
 ## Step 4 — Apply the release
 
-On confirmation, using the chosen version `NEW` and the session date `<YYYY-MM-DD>`:
+On confirmation, using the chosen version `NEW` and the session date `<YYYY-MM-DD>`, run `node "${CLAUDE_SKILL_DIR}/../../scripts/bump-release.mjs" <project-root> <major|minor|patch|NEW> --date <YYYY-MM-DD>`: it applies items 1 to 4 below, lists the modified files on stderr and prints the released block on stdout (the release note of step 5). If Node is not available or the script exits 4, apply them by hand:
 
 1. In the canonical `docs/release/CHANGELOG.md`: rename `## [Unreleased]` content into a new block `## [NEW] - <YYYY-MM-DD>` (keep the category order Added/Changed/Fixed/Removed/Security), and insert a fresh empty `## [Unreleased]` above it.
 2. Bump the **canonical** version: `package.json` `"version"` → `NEW`.
-3. **Regenerate the root `CHANGELOG.md` mirror** from the canonical: copy every released block (in order, newest first), **omitting** the `## [Unreleased]` section, under the mirror preamble (`# Change Log` + the Keep a Changelog / SemVer line). The mirror's top block must be the `NEW` block. This is the file that ships in the `.vsix` (`docs/**` is excluded — `@rules/manifest.md`).
-4. Update the README **title line** to the new version: `# [APP_NAME] — v[NEW]` — a **targeted edit** of that single line, never a full README regeneration (`@rules/readme.md §When to refresh`).
+3. **Regenerate the root `CHANGELOG.md` mirror** from the canonical: copy every released block (in order, newest first), **omitting** the `## [Unreleased]` section, under the mirror preamble (`# Change Log` + the Keep a Changelog / SemVer line). The mirror's top block must be the `NEW` block. This is the file that ships in the `.vsix` (`docs/**` is excluded — `@references/rules/manifest.md`).
+4. Update the README **title line** to the new version: `# [APP_NAME] — v[NEW]` — a **targeted edit** of that single line, never a full README regeneration (`@references/rules/readme.md §When to refresh`).
 5. Do **not** touch `docs/specs/`, the rest of the README (only the title line above moves), or the extension `CLAUDE.md` origin (that records the framework version, not the extension version).
 
 ## Step 5 — Verify + hand off
 
-1. Apply `@rules/verification.md` version consistency: the top released version of `docs/release/CHANGELOG.md` == `package.json` `"version"` == the top block of the root `CHANGELOG.md` mirror; the README title line shows `v[NEW]`; `[Unreleased]` reset empty in the canonical, absent from the mirror.
+1. Apply `@references/rules/verification.md` version consistency: the top released version of `docs/release/CHANGELOG.md` == `package.json` `"version"` == the top block of the root `CHANGELOG.md` mirror; the README title line shows `v[NEW]`; `[Unreleased]` reset empty in the canonical, absent from the mirror.
 2. Output the cut version block verbatim in a fenced markdown snippet — ready to paste into a marketplace release note.
 3. Remind the user that packaging, committing, tagging, and publishing are theirs to do (this skill never runs them): e.g. `npm run package` (`.vsix`), then `git commit -am "release: vNEW"` + `git tag vNEW`, then optionally `vsce publish` / `ovsx publish`.
 

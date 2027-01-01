@@ -8,7 +8,7 @@
 
 ## COMMUNICATION
 
-- **Respond in the user's language.** Detect it from the user's messages and honor any explicit request to switch. Every conversational reply, grouped question block, confirmation, batch announcement (`Batch N/...`), displayed template, and spec/doc file you write follows the user's language. The driving files (this file, skills, rules) stay in English - that is the authoring language, not the output language. The English prompts, question wording, and on-screen templates quoted inside the skills are authoring templates too: render them in the user's language when shown, never paste the English verbatim.
+- **Respond in the user's language.** Detect it from the user's messages and honor any explicit request to switch. Every conversational reply, grouped question block, confirmation, task announcement (`Task N/...`), displayed template, and spec/doc file you write follows the user's language. The driving files (this file, skills, rules) stay in English - that is the authoring language, not the output language. The English prompts, question wording, and on-screen templates quoted inside the skills are authoring templates too: render them in the user's language when shown, never paste the English verbatim.
 - Dense, direct answers. Lists over prose. Short confirmations.
 - **Closed/enumerable choices are asked with the `AskUserQuestion` tool** (clickable options, the recommended option first / marked `(recommended)`) — never make the user type an answer that can be enumerated (tests Yes/No, webview Yes/No, sf integration Yes/No, start menu…). Free-form text is reserved for non-enumerable input only (free description, file paths, SOQL). Tool caps: **≤ 4 questions per call** and **2-4 options per question** — split into several `AskUserQuestion` calls when needed, and use the built-in **Other** option for a 5th+ choice or a custom value. **Never call `AskUserQuestion` for a free-form / non-enumerable prompt** (objective, folder name/location, file path): the tool requires ≥ 2 options and errors otherwise — ask those as plain text.
 - Whenever you ask a question, propose options, or propose a solution and await the user's reply, always include a recommended answer marked as recommended (in the user's language, e.g. `(recommended)`), chosen as the most pertinent for the context.
@@ -44,8 +44,8 @@ Phases - user-facing name + one-line intent:
 1. **Scoping** - destination folder, project parameters (tests, webview, i18n, Salesforce CLI, icon).
 2. **Features** - elicit, prioritize (MoSCoW), bound the v1.0 scope.
 3. **Surfaces** - map the validated features onto VS Code contribution points (commands, views, status bar, webview).
-4. **Architecture** - lock the file/structure contract.
-5. **Development** - deliver the extension in batches, package the `.vsix`.
+4. **Architecture** - lock the contract and the solution design, then plan the build.
+5. **Development** - execute the plan, then package the `.vsix`.
 
 Banner format - **output it as plain Markdown, never inside a code block / fenced block** (a fenced block shows raw code-fence markers to the user). Three blocks, each on its own line, in the user's language:
 
@@ -80,13 +80,15 @@ The generation pipeline writes a persisted spec file per phase into `docs/specs/
 
 `docs/specs/04-architect.md` is the **source of truth** for the project structure - re-read by `/vscode-load-project`, `/vscode-show-contract`, `/vscode-add-feature`, and `/vscode-refactor-code`.
 
+Phase 4 also writes `docs/specs/05-solution-design.md` (app-wide design + one design entry per feature), locked with the contract, and the creation plan `docs/plans/000-create-<app-slug>.md`. Every plan of the extension (creation and maintenance) lives in `docs/plans/` as `NNN-<type>-<slug>.md` and is executed to the letter by the `vscode-executor` agent (`.claude/agents/vscode-executor.md`, Sonnet), one parent task per call. Before a plan is validated, the `vscode-design-reviewer` agent (`.claude/agents/vscode-design-reviewer.md`, Sonnet, read-only) reviews the design and the plan for what the executor would refuse or guess. Format, naming, ticking and stop conditions: `references/rules/plan.md`.
+
 ---
 
 ## BINDING REFERENCES
 
 `webview-ui.md` is the binding reference for any webview UI the extension ships. It is **not** auto-imported (to keep the session context lean) and it is **only relevant when a webview is in scope** (Phase 1 webview question = Yes). The UI skills (`/vscode-p3-surfaces`, `/vscode-p4-architect`, `/vscode-p5-development`, `/vscode-add-feature`, `/vscode-fix-issue`, `/vscode-refactor-code`, `/vscode-trace-feature`) read it on demand before producing or altering webview UI. Native VS Code surfaces (commands, tree views, status bar, quick picks, menus) are themed automatically by VS Code — there is no design-system or layout file to honor for them.
 
-`sf-cli-reference/` is the binding reference for the **`sf` v2 command/flag catalog** — the source of truth for exact command names, subcommands, and flags (never invent an `sf` command or flag from memory). It is **only relevant when the Salesforce CLI integration is on** (the gate of `rules/sf-cli.md`) and is **loaded on demand by section, never read whole**: read `sf-cli-reference/INDEX.md` first (the capability → file map), then open only the section file matching the needed capability (`auth-orgs.md`, `data.md`, `apex.md`, etc.). `rules/sf-cli.md` is the hub that routes every sf-aware skill to it.
+`sf-cli-reference/` is the binding reference for the **`sf` v2 command/flag catalog** — the source of truth for exact command names, subcommands, and flags (never invent an `sf` command or flag from memory). It is **only relevant when the Salesforce CLI integration is on** (the gate of `references/rules/sf-cli.md`) and is **loaded on demand by section, never read whole**: read `sf-cli-reference/INDEX.md` first (the capability → file map), then open only the section file matching the needed capability (`auth-orgs.md`, `data.md`, `apex.md`, etc.). `references/rules/sf-cli.md` is the hub that routes every sf-aware skill to it.
 
 ---
 
@@ -103,7 +105,7 @@ The generation pipeline writes a persisted spec file per phase into `docs/specs/
 | State                | `globalState` / `workspaceState` (Memento) · `SecretStorage` · `configuration` settings                               |
 | Icons                | Codicons (built into VS Code) - no icon font dependency                                                               |
 | Internationalization | FR/EN - FR default - `package.nls.json` + `vscode.l10n` (if enabled)                                                  |
-| Salesforce CLI       | `sf` v2 wrapper (if selected in Phase 1) - see `rules/sf-cli.md` + `sf-cli-reference/INDEX.md` (command/flag catalog) |
+| Salesforce CLI       | `sf` v2 wrapper (if selected in Phase 1) - see `references/rules/sf-cli.md` + `sf-cli-reference/INDEX.md` (command/flag catalog) |
 | Tests                | `@vscode/test-cli` + Mocha (if selected in Phase 1)                                                                   |
 | Packaging            | `@vscode/vsce` (`vsce package` → `.vsix`)                                                                             |
 | Quality              | ESLint + Prettier · TSDoc on classes and public API                                                                   |
@@ -113,22 +115,22 @@ The generation pipeline writes a persisted spec file per phase into `docs/specs/
 ## ABSOLUTE RULES
 
 - Native VS Code surfaces (commands, tree views, status bar, quick picks, menus) are **never re-styled** - they follow the user's theme automatically. There is no palette and no custom color choice.
-- Webview UI: **zero hardcoded color/size** - only `--vscode-*` CSS variables and the `body.vscode-dark/light/high-contrast` classes (see `rules/webview.md` / `webview-ui.md`). Icons via codicons.
-- Webview security: strict CSP with a per-load **nonce**, `webview.asWebviewUri` for every local resource, `localResourceRoots` set. Detail: `rules/security.md` / `rules/webview.md`
+- Webview UI: **zero hardcoded color/size** - only `--vscode-*` CSS variables and the `body.vscode-dark/light/high-contrast` classes (see `references/rules/webview.md` / `webview-ui.md`). Icons via codicons.
+- Webview security: strict CSP with a per-load **nonce**, `webview.asWebviewUri` for every local resource, `localResourceRoots` set. Detail: `references/rules/security.md` / `references/rules/webview.md`
 - Business errors and confirmations: native VS Code surfaces only - `window.showErrorMessage` / `showWarningMessage` / `showInformationMessage`, `showQuickPick` for confirmations. Logs go to an `OutputChannel` / `LogOutputChannel`. Zero `alert()`/`confirm()` in a webview for business flow.
 - Every disposable (commands, providers, listeners, status bar items, OutputChannel) is pushed into `context.subscriptions`. Zero leak.
 - Activation: rely on the **auto-generated** `activationEvents` from `contributes` (VS Code ≥ 1.74). Never use `"*"`; `onStartupFinished` only with a justified reason.
 - State access only via the typed wrappers (`models/storage.ts`, `models/secrets.ts`, `models/configuration.ts`) - never `context.globalState.get` scattered across the code. Secrets only in `SecretStorage`, never in `globalState`/settings.
 - Zero `// TODO`, zero unjustified empty implementation. ESLint clean · Prettier · TS strict with no unjustified `any`.
 - Zero deprecated VS Code API.
-- If the Salesforce CLI integration is enabled (Phase 1): all `sf` calls go through `src/models/sf-cli.ts` via **`cross-spawn`** (resolves the Windows `sf.cmd` shim) with an **argument array** - never `node:child_process` directly, never a concatenated shell string. See `rules/sf-cli.md`
-- If tests enabled in Phase 1: test suite mandatory (`@vscode/test-cli` + Mocha) - see `rules/tests.md`
+- If the Salesforce CLI integration is enabled (Phase 1): all `sf` calls go through `src/models/sf-cli.ts` via **`cross-spawn`** (resolves the Windows `sf.cmd` shim) with an **argument array** - never `node:child_process` directly, never a concatenated shell string, never a binary taken from the current directory. See `references/rules/sf-cli.md`
+- If tests enabled in Phase 1: test suite mandatory (`@vscode/test-cli` + Mocha) - see `references/rules/tests.md`
 - No library that was not validated in Phase 1.
-- At project finalization (last batch of Phase 5): generate a `CLAUDE.md` at the generated project root - origin (framework + version), business context, framework deviations - produce the `.vsix` (`vsce package`), and seed the changelog: the canonical `docs/release/CHANGELOG.md` (Keep a Changelog, English, initial `1.0.0`) plus its derived root `CHANGELOG.md` mirror (released blocks only, shipped in the `.vsix`), and write the delivery baseline session `docs/sessions/SESSION_[app_name]_S0.md` (`/vscode-save-session` template, `N = 0`, overwritten if Phase 5 is replayed). See `/vscode-p5-development` and `rules/versioning.md`.
-- Maintenance changes (`add-feature`/`fix-issue`/`refactor-code`) append an entry under `## [Unreleased]` in the canonical `docs/release/CHANGELOG.md`; the version (`package.json` `"version"`) and the root `CHANGELOG.md` mirror are updated only by `/vscode-release`. Never bump the version silently. See `rules/versioning.md`.
+- At project finalization (end of Phase 5, once the creation plan is done): generate a `CLAUDE.md` at the generated project root - origin (framework + version), business context, framework deviations - produce the `.vsix` (`vsce package`), and seed the changelog: the canonical `docs/release/CHANGELOG.md` (Keep a Changelog, English, initial `1.0.0`) plus its derived root `CHANGELOG.md` mirror (released blocks only, shipped in the `.vsix`), and write the delivery baseline session `docs/sessions/SESSION_[app_name]_S0.md` (`/vscode-save-session` template, `N = 0`, living during Phase 5 and frozen at its end). See `/vscode-p5-development` and `references/rules/versioning.md`.
+- Maintenance changes (`add-feature`/`fix-issue`/`refactor-code`) append an entry under `## [Unreleased]` in the canonical `docs/release/CHANGELOG.md`; the version (`package.json` `"version"`) and the root `CHANGELOG.md` mirror are updated only by `/vscode-release`. Never bump the version silently. See `references/rules/versioning.md`.
 - After resolving an anomaly, offer: "Do you want to remember this point? `/vscode-save-memory`"
 - NEVER read and write the generator's own `.claude/settings.json` — ONLY read and write in `settings.local.json`. (The `.claude/settings.json` written into a delivered project in Phase 5 is a legitimate deliverable; this rule concerns this framework's own file, not the generated one.)
-  Per-domain rule detail (loaded on demand by `/vscode-p4-architect`, `/vscode-p5-development`, and the maintenance skills - not auto-imported): `rules/architecture.md` · `rules/manifest.md` · `rules/webview.md` · `rules/state.md` · `rules/errors.md` · `rules/security.md` · `rules/i18n.md` · `rules/config.md` · `rules/tests.md` · `rules/sf-cli.md` · `rules/versioning.md` · `rules/verification.md` · `rules/readme.md`
+  Per-domain rule detail (loaded on demand by `/vscode-p4-architect`, `/vscode-p5-development`, and the maintenance skills - not auto-imported: they live in `.claude/references/rules/`, not in a `rules` folder directly under `.claude/`, which Claude Code loads at session start): `references/rules/architecture.md` · `references/rules/manifest.md` · `references/rules/webview.md` · `references/rules/state.md` · `references/rules/errors.md` · `references/rules/security.md` · `references/rules/i18n.md` · `references/rules/config.md` · `references/rules/tests.md` · `references/rules/sf-cli.md` · `references/rules/versioning.md` · `references/rules/verification.md` · `references/rules/plan.md` · `references/rules/readme.md`
 
 ---
 
@@ -142,10 +144,10 @@ All commands below are Claude Code skills invocable with `/`:
 | ------------------------ | ------------------------------- | --------------------------------------------------------------- |
 | `/vscode-app`            | `skills/vscode-app/`            | Start / resume / maintenance menu                               |
 | `/vscode-p1-scoping`     | `skills/vscode-p1-scoping/`     | Scoping - parameters (tests, webview, i18n, sf, icon)           |
-| `/vscode-p2-featuring`   | `skills/vscode-p2-featuring/`   | Extension name + features (MoSCoW) + v1.0 scope + locked sizing |
+| `/vscode-p2-featuring`   | `skills/vscode-p2-featuring/`   | Extension name + features (MoSCoW) + v1.0 scope                 |
 | `/vscode-p3-surfaces`    | `skills/vscode-p3-surfaces/`    | Surfaces & UX - contribution points                             |
-| `/vscode-p4-architect`   | `skills/vscode-p4-architect/`   | Locked architectural contract                                   |
-| `/vscode-p5-development` | `skills/vscode-p5-development/` | Batch delivery + `.vsix` packaging                              |
+| `/vscode-p4-architect`   | `skills/vscode-p4-architect/`   | Locked contract + solution design, creation plan                |
+| `/vscode-p5-development` | `skills/vscode-p5-development/` | Plan execution (executor agent) + `.vsix` packaging             |
 
 ### Post-delivery maintenance
 
@@ -186,16 +188,3 @@ Which command(s) to run for a given intent. The **generation pipeline** (p1→p5
   - Cut a release / prepare a marketplace publish — `/vscode-release` (turns the accumulated canonical `docs/release/CHANGELOG.md` `[Unreleased]` entries into a dated SemVer version, bumps `package.json`, regenerates the root `CHANGELOG.md` mirror)
 - **Verify on demand** — `/vscode-run-tests` (install · typecheck · lint · build · package).
 - **End of session** — `/vscode-save-session`; remember a lesson not to repeat — `/vscode-save-memory`.
-
----
-
-## CALIBRATION (FROZEN AFTER PHASE 2)
-
-Canonical source of the calibration. Skills refer to it - do not duplicate this table elsewhere.
-
-| Size           | Files | Features | Batches (no tests) | Batches (with tests) |
-| -------------- | ----- | -------- | ------------------ | -------------------- |
-| Small          | < 10  | ≤ 5      | 3                  | 4                    |
-| Medium / Large | ≥ 10  | > 5      | 4                  | 5                    |
-
-The extra batch corresponds to the test suite + dev dependencies (see `rules/tests.md`). Divergent criteria (e.g. < 10 files but > 5 features): the highest criterion wins → Medium/Large. The Salesforce CLI integration and **each** webview (its provider, HTML builder, CSS, script) add files and push the size up (no dedicated batch).

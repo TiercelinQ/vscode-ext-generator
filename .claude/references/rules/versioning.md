@@ -61,7 +61,7 @@ A **breaking change** (incompatible with the previous version) is marked with a 
 - **Canonical version**: `package.json` `"version"`. This is what VS Code, `vsce`, and the marketplace read.
 - **Mirror**: the top released block of the root `CHANGELOG.md` — regenerated from the canonical `docs/release/CHANGELOG.md` at release, so its top version always equals `package.json` `"version"`.
 - The version at the **top released block** of `docs/release/CHANGELOG.md` must match `package.json` `"version"`. Between releases, `[Unreleased]` sits above it in the canonical file (never in the mirror) and carries the pending entries.
-- `/vscode-release` writes both — `package.json` `"version"` and the regenerated root mirror; verification asserts the three-way equality (`@rules/verification.md`): top canonical released version == `package.json` `"version"` == top block of the root mirror.
+- `/vscode-release` writes both — `package.json` `"version"` and the regenerated root mirror; verification asserts the three-way equality (`@references/rules/verification.md`): top canonical released version == `package.json` `"version"` == top block of the root mirror.
 
 ## SemVer mapping (per maintenance operation)
 
@@ -105,4 +105,4 @@ The inferred increment is **proposed** to the user (`AskUserQuestion`, inferred 
 
 ## Integrity verification
 
-Detailed in `@rules/verification.md`. Key points: `docs/release/CHANGELOG.md` present and Keep a Changelog-shaped (English); the root `CHANGELOG.md` present as its derived mirror (released blocks only, no `[Unreleased]`); the top released version of `docs/release/CHANGELOG.md` == `package.json` `"version"` == the top block of the root `CHANGELOG.md` (all three equal); every maintenance change added an `[Unreleased]` entry in the right category (no silent change); after a release, `[Unreleased]` is reset empty, the cut block carries the correct version + date, and the root mirror was regenerated from the canonical.
+Detailed in `@references/rules/verification.md`. Key points: `docs/release/CHANGELOG.md` present and Keep a Changelog-shaped (English); the root `CHANGELOG.md` present as its derived mirror (released blocks only, no `[Unreleased]`); the top released version of `docs/release/CHANGELOG.md` == `package.json` `"version"` == the top block of the root `CHANGELOG.md` (all three equal); every maintenance change added an `[Unreleased]` entry in the right category (no silent change); after a release, `[Unreleased]` is reset empty, the cut block carries the correct version + date, and the root mirror was regenerated from the canonical.
