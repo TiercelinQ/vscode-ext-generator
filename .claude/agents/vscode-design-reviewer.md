@@ -2,7 +2,7 @@
 name: vscode-design-reviewer
 description: Reviews a draft plan of a generated VS Code extension (creation or maintenance) and the solution design it relies on, before the plan is validated - signatures the tooling would refuse, constructors or values left to the executor, plan lines that do not trace to the contract, the design or the existing code. Read-only, returns findings. Called by /vscode-p4-architect, /vscode-add-feature, /vscode-fix-issue and /vscode-refactor-code, never directly by the user.
 tools: Read, Glob, Grep, Bash
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 ---
 
 # vscode-design-reviewer - design and plan review
