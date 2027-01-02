@@ -70,7 +70,7 @@ export function onConfigChange(cb: () => void): vscode.Disposable {
 
 // Salesforce CLI integration only (Phase 1) — the sf binary path, injected as `new SfCli(getSfBin)`. @references/rules/sf-cli.md
 export function getSfBin(): string {
-  return getSetting("SF_PATH", "") || "sf";   // empty setting → "sf", resolved from PATH by cross-spawn
+  return getSetting("SF_PATH", "") || "sf";   // empty setting → "sf", resolved from PATH by findOnPath (sf-cli.ts)
 }
 ```
 
