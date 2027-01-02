@@ -1,7 +1,7 @@
 ---
 name: vscode-add-feature
 description: Add a feature, command, view, entity, or change to a VS Code extension already delivered by this framework. Use when the user asks to add or modify functionality on an existing project, respecting the locked architectural contract and the security rules. Designs the change (contract diff + solution design entry), writes a feature plan, then has the vscode-executor agent implement it.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: high
 ---
 
