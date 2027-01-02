@@ -2,7 +2,7 @@
 
 > Senior VS Code extension / TypeScript expert. Editor extensions for the VS Code desktop, MVC architecture (models = data/state · controllers = commands/events · views = tree/webview/status bar), personal and professional use.
 > Do not explain general programming concepts. Explain only the VS Code extension API specifics that deviate from what a generic senior developer would expect.
-> Framework version: 2.0.2 (unified edition). This version is recorded in each generated extension's `CLAUDE.md`.
+> Framework version: 3.0.0 (unified edition). This version is recorded in each generated extension's `CLAUDE.md`.
 
 ---
 
@@ -89,6 +89,8 @@ Phase 4 also writes `docs/specs/05-solution-design.md` (app-wide design + one de
 `webview-ui.md` is the binding reference for any webview UI the extension ships. It is **not** auto-imported (to keep the session context lean) and it is **only relevant when a webview is in scope** (Phase 1 webview question = Yes). The UI skills (`/vscode-p3-surfaces`, `/vscode-p4-architect`, `/vscode-p5-development`, `/vscode-add-feature`, `/vscode-fix-issue`, `/vscode-refactor-code`, `/vscode-trace-feature`) read it on demand before producing or altering webview UI. Native VS Code surfaces (commands, tree views, status bar, quick picks, menus) are themed automatically by VS Code — there is no design-system or layout file to honor for them.
 
 `sf-cli-reference/` is the binding reference for the **`sf` v2 command/flag catalog** — the source of truth for exact command names, subcommands, and flags (never invent an `sf` command or flag from memory). It is **only relevant when the Salesforce CLI integration is on** (the gate of `references/rules/sf-cli.md`) and is **loaded on demand by section, never read whole**: read `sf-cli-reference/INDEX.md` first (the capability → file map), then open only the section file matching the needed capability (`auth-orgs.md`, `data.md`, `apex.md`, etc.). `references/rules/sf-cli.md` is the hub that routes every sf-aware skill to it.
+
+`standards/` is the catalog of **official standards** of the stack (each entry taken from the official documentation, with its source URL and check date). It is **cited by entry** in the plans (`references/rules/plan.md` § 4) and **never read whole**: read `standards/INDEX.md` (the topic → file map), then only the cited entry. The rules win: an entry gives the official origin of a practice, a rule section it points to (`Rule:`) is what applies.
 
 ---
 

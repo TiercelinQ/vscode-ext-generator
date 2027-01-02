@@ -148,6 +148,7 @@ VS Code themes every native surface (commands, tree views, status bar, quick pic
 
 - [GUIDE.md](GUIDE.md) - full usage guide (FR)
 - `.claude/webview-ui.md` - the only visual reference (webview `--vscode-*` tokens, CSP + nonce)
+- `.claude/standards/` - official standards catalog (INDEX + one file per topic, source URL and check date per entry), cited by entry in the plans; the rules win
 - `.claude/sf-cli-reference/` - `sf` v2 command/flag catalog (`INDEX.md` + 8 capability files), the source of truth for sf commands — consulted by section when the Salesforce integration is on
 - `.claude/references/rules/` - domain rules:
   - `architecture.md` · `manifest.md` · `webview.md` · `state.md` · `errors.md` · `security.md` · `i18n.md` · `config.md` · `tests.md` · `sf-cli.md` · `readme.md` · `versioning.md`

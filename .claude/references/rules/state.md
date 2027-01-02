@@ -70,13 +70,13 @@ export function onConfigChange(cb: () => void): vscode.Disposable {
 
 // Salesforce CLI integration only (Phase 1) — the sf binary path, injected as `new SfCli(getSfBin)`. @references/rules/sf-cli.md
 export function getSfBin(): string {
-  return getSetting("SF_PATH", "") || "sf";   // empty setting → "sf", resolved from PATH by cross-spawn
+  return getSetting("SF_PATH", "") || "sf";   // empty setting → "sf", resolved from PATH by findOnPath (sf-cli.ts)
 }
 ```
 
 - Every setting read here is declared in `contributes.configuration` (`@references/rules/manifest.md`) with `myext.*` keys.
 - Register the change listener's disposable into `context.subscriptions`.
-- **`getSfBin()` is scaffolded only when the Salesforce CLI integration is on** (Phase 1): it reads `CONFIG.SF_PATH` (`myext.sfPath`, declared in `contributes.configuration`) and falls back to `"sf"`. It is the single reader injected into `SfCli` — `sf-cli.ts` never reads the setting itself (`@references/rules/sf-cli.md`).
+- **`getSfBin()` is scaffolded only when the Salesforce CLI integration is on** (Phase 1): it reads `CONFIG.SF_PATH` (`myext.sfPath`, declared in `contributes.configuration` with `"scope": "machine"`) and falls back to `"sf"`. It is the single reader injected into `SfCli` — `sf-cli.ts` never reads the setting itself (`@references/rules/sf-cli.md`).
 
 ## Anti-patterns — what NOT to do
 

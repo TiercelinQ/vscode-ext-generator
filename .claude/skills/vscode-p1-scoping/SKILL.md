@@ -1,7 +1,7 @@
 ---
 name: vscode-p1-scoping
 description: Phase 1 of the VS Code extension generation cycle — scoping in grouped questions (i18n, tests, webview, a conditional Salesforce CLI opt-in shown only when the objective mentions Salesforce, icon), project folder creation, engine floor announcement, and writing of the scoping spec.
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: high
 ---
 
@@ -18,6 +18,11 @@ Lock the project parameters (tests, webview, i18n, Salesforce CLI, icon, engine 
 ## Deliverable
 
 `docs/specs/01-scoping.md` (written in the user's language) + on-screen summary.
+
+## Questions and replies
+
+- Ask only the questions and validations that this skill, or a rule it applies, calls for. For any other unclear detail, choose the most sensible option, keep going and say what you chose: here this wins over the "ask if uncertain" lines of `CLAUDE.md` (REASONING). Otherwise, stop to ask only before a step that is risky or hard to undo and that the user has not approved.
+- The short confirmations and the lists asked for in `CLAUDE.md` (COMMUNICATION) are a default, not a limit: use full sentences to explain a choice, a risk, a failure or what a question changes.
 
 ---
 

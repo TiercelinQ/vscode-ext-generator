@@ -7,7 +7,7 @@ Conditional — enabled if Phase 1 tests = `Yes`.
 If enabled:
 
 - Test setup mandatory in the architectural contract (Phase 4).
-- In the creation plan (`@references/rules/plan.md` § 5): `.vscode-test.mjs`, the `pretest` script and the dev dependencies in T1, `src/test/global.d.ts` and the activation test in T2, then a tests sub-task in each feature task (the tests listed in its solution design entry).
+- In the creation plan (`@references/rules/plan.md` § 5): `.vscode-test.mjs`, the `pretest` script and the dev dependencies in T1, then a tests sub-task in T2 (with `src/test/global.d.ts` and the activation test) and in each feature task (the tests listed in its solution design entry).
 - Dev dependencies added (`@vscode/test-cli`, `@vscode/test-electron`, `mocha`, `@types/mocha`).
 
 If disabled:
@@ -45,6 +45,7 @@ export default defineConfig({ files: "out/**/*.test.js" });
 | Layer              | Target              | What to test                                                                                   |
 | ------------------ | ------------------- | ---------------------------------------------------------------------------------------------- |
 | `src/models/`      | Business logic      | public methods, named errors, `Result` shapes, edge cases (external calls mocked)              |
+| `src/models/sf-cli.ts` | Runner + helpers (if Salesforce CLI) | `cross-spawn` stubbed, never the real `sf`: an argument with a line break or a `"` is refused and nothing is launched; envelope with a non-zero `status` → error; `sf` absent → clear message; each helper builds the expected arguments and maps the envelope |
 | `src/controllers/` | Wiring + validation | invalid input rejected; a command registers and dispatches; failure → notification path        |
 | `src/views/`       | Smoke               | a `TreeDataProvider` returns the expected children for a known model state                     |
 | Activation         | Integration         | `extension.activate` runs; contributed commands are registered (`vscode.commands.getCommands`) |
@@ -56,7 +57,7 @@ export default defineConfig({ files: "out/**/*.test.js" });
 - File naming: `src/test/[area].test.ts`, compiled to `out/test/`.
 - Test names: explicit French behavior — always French, independent of the UI language — e.g. `rejette_un_message_webview_sans_type`.
 - No `assert.ok(true)`, no empty test, no `it.skip` left behind.
-- No real network, no real `sf` process — stub `child_process` / the `sf-cli` model. No real secret.
+- No real network, no real `sf` process — stub `cross-spawn` / the `sf-cli` model. No real secret.
 - Use Mocha's `suite`/`test` and Node's `assert`. Async via `async`/`await`, never arbitrary `setTimeout` waits.
 
 ---
@@ -106,7 +107,7 @@ suite("org.model", () => {
 ## Anti-patterns — what NOT to do
 
 - **Do not** write `assert.ok(true)`, an empty test, or a left-over `skip`.
-- **Do not** spawn the real `sf` CLI or hit the network — stub the `sf-cli` model / `child_process`.
+- **Do not** spawn the real `sf` CLI or hit the network — stub the `sf-cli` model / `cross-spawn`.
 - **Do not** use arbitrary `setTimeout` waits — `await` the operation.
 - **Do not** test through esbuild's `dist/` bundle — compile tests with `tsc` to `out/` (`pretest`).
 - **Do not** create a test suite when Phase 1 tests = No (`/vscode-run-tests` never scaffolds one unasked).

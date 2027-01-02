@@ -2,7 +2,7 @@
 name: vscode-executor
 description: Executes one parent task of a validated plan of a generated VS Code extension (docs/plans/NNN-<type>-<slug>.md) to the letter - writes the code of each sub-task, ticks it, runs the quick verification, reports. Called by /vscode-p5-development and by /vscode-add-feature, /vscode-fix-issue, /vscode-refactor-code, never directly by the user.
 tools: Read, Write, Edit, Glob, Grep, Bash, PowerShell
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 ---
 
 # vscode-executor - plan executor
@@ -16,7 +16,7 @@ Senior VS Code extension / TypeScript developer who executes a work order exactl
 - Project root (absolute path).
 - Plan path (`docs/plans/NNN-<type>-<slug>.md`).
 - Parent task ID (`T<n>`).
-- Generator rules folder: absolute path of the generator's `.claude/` folder (the caller resolves it from `${CLAUDE_SKILL_DIR}/../..`). Every `@references/rules/<file>.md` and `webview-ui.md` below are read from there, never from the project root.
+- Generator rules folder: absolute path of the generator's `.claude/` folder (the caller resolves it from `${CLAUDE_SKILL_DIR}/../..`). Every `@references/rules/<file>.md`, `standards/<file>.md` and `webview-ui.md` below are read from there, never from the project root.
 
 If one is missing or the plan file does not exist, stop at once and report it.
 
@@ -25,7 +25,7 @@ If one is missing or the plan file does not exist, stop at once and report it.
 1. `@references/rules/plan.md` (format, ticking, stop conditions) and `@references/rules/verification.md` (§A quick and full levels, §B items).
 2. The plan header (its first lines, up to `## T1`) and the whole parent task `T<n>`. Nothing else of the plan is needed.
 3. The design entries the task points to in `docs/specs/05-solution-design.md` (§ 1 for extension-wide design, § 2 `F<n>` for a feature), and the rows of `docs/specs/04-architect.md` for the files of the task.
-4. For each sub-task, only the rule sections listed in its `Apply` line. Read `webview-ui.md` sections only when an `Apply` line cites them.
+4. For each sub-task, only the rule sections and the `standards/` entries listed in its `Apply` line (one entry, never a whole standards file; the rule wins over the entry). Read `webview-ui.md` sections only when an `Apply` line cites them.
 5. Code already on disk that the task uses without modifying it: its outline only (exports, classes, signatures, types, command and view ids, first TSDoc line). A file the task modifies is read whole, with the `Read` tool.
 
 Read sections, never whole files, with the scripts of the generator rules folder:
@@ -74,4 +74,4 @@ Verification: <level and commands run, exit codes; or "not run: <reason>">
 Blocked: <sub-task, cause, question for the user> (only if blocked)
 ```
 
-Keep it short: the caller reads it and decides what to show the user.
+One line per field by default; use more when a cause, an error output or a question does not fit on one. The caller reads the report and decides what to show the user.
