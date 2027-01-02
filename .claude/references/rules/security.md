@@ -21,6 +21,7 @@ Applied to 100% of generated extensions. Any deviation requires the contract dec
 - Spawn with an **argument array**, never `exec` with a concatenated string, never `shell: true` with interpolated user input. This is the command-injection guard. On Windows, prefer **`cross-spawn`** over `node:child_process` for npm-installed CLIs (`sf`): it resolves the `.cmd` shim and escapes arguments, but runs it through `cmd.exe` and escapes a global npm `sf.cmd` only once, so the runner refuses any argument that contains a line break or `"`. It also never lets Windows pick the binary in the current directory (absolute path found in PATH, `NoDefaultCurrentDirectoryInExePath=1` and a PATH without relative entries for the child). See `@references/rules/sf-cli.md`.
 - User-provided values (org alias, SOQL, paths) go in as **separate array elements**, never spliced into a command string.
 - Validate/whitelist any value used as a subcommand or flag.
+- A setting that names the program to run or feeds its command line (`<ext>.sfPath`) is declared with `"scope": "machine"`, so the settings of an opened workspace cannot change it (`@references/rules/manifest.md` § Contribution rules).
 
 ## 4. Secrets
 
