@@ -1,7 +1,7 @@
 ---
 name: vscode-p3-surfaces
 description: Phase 3 of the VS Code extension generation cycle — surfaces & UX, mapping the validated features onto VS Code contribution points (commands, views, status bar, menus, keybindings, webview hosting model and layout), validated synthesis written to the spec before Phase 4.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: high
 ---
 
