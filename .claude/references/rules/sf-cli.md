@@ -20,6 +20,7 @@ The extension shells out to the user's `sf` binary with `--json` and parses the 
 - **Never resolve `sf` from the current directory**: on Windows, both `cross-spawn` (its `which` lookup) and `cmd.exe` look in the current directory before PATH, so a `sf.cmd` dropped in the folder VS Code was started from would run instead of the CLI (checked on cross-spawn 7.0.6, 2027-01-01). `findOnPath` returns the absolute path found in PATH only, and the child gets `NoDefaultCurrentDirectoryInExePath=1`, which covers the `node` call inside the shim. Both are needed: the absolute path alone still lets a planted `node.cmd` run.
 - **Install (cross-OS, documented in the README, not imposed)**: the official `sf` installer for the user's OS (Windows / macOS / Linux) bundles its own Node and avoids coupling to the system Node version; `npm install -g @salesforce/cli` also works but runs on the system Node. Either way the extension only needs `sf` reachable (PATH or `sfPath`).
 - **Use `cross-spawn`, not `node:child_process`.** On Windows the `sf` binary is a `sf.cmd` shim; a bare `child_process.spawn("sf", …, { shell:false })` fails with `ENOENT` (and Node's security fix blocks running a `.cmd` without a shell). `cross-spawn` resolves the shim and runs it through `cmd.exe /d /s /c` with each argument quoted and escaped, but it doubles the escaping only for a shim under `node_modules/.bin`. The global npm shim (`%AppData%\npm\sf.cmd`) hands `%*` to a second `cmd.exe` parse, so an argument with an odd number of `"` followed by `&`, `|`, `<` or `>` runs a command (checked on cross-spawn 7.0.6, 2026-12-06). The runner therefore refuses any argument that contains `"`. Add `cross-spawn` (dependency) + `@types/cross-spawn` (dev) and `esModuleInterop: true` in `tsconfig.json` (see `@references/rules/config.md`). `cross-spawn` is bundled by esbuild into `dist/extension.js`, so `.vscodeignore` must exclude `node_modules/**`.
+- **No line break in an argument**: `cmd.exe` stops reading the line there, which drops the rest, `--json` included (checked with a fake `sf.cmd`, 2027-01-02). `run()` refuses such a value; a helper that takes a free text (SOQL) replaces its line breaks with spaces before the call: `soql.replace(/[\r\n]+/g, " ")`.
 
 ## Runner — `src/models/sf-cli.ts`
 
@@ -53,6 +54,8 @@ export class SfCli {
   async run<T>(args: string[]): Promise<Result<T>> {
     // Windows: cmd.exe re-parses a global npm sf.cmd, where a " in an argument breaks out of its quotes.
     if (args.some((a) => a.includes('"'))) return this.fail("error", "Le caractère \" n'est pas accepté dans une valeur transmise à sf.");
+    // Windows: cmd.exe stops at a line break, the rest of the command (--json included) would be lost.
+    if (args.some((a) => /[\r\n\0]/.test(a))) return this.fail("error", "Une valeur transmise à sf contient un retour à la ligne.");
     const bin = findOnPath(this.resolveBin());
     if (!bin) return this.fail("error", NOT_FOUND);
     return new Promise((resolve) => {
@@ -92,8 +95,8 @@ setDefaultOrg(alias: string): Promise<Result<void>>   // sf config set target-or
 loginWeb(alias: string): Promise<Result<void>>    // sf org login web --alias <alias>   (sf opens the browser)
 logout(alias: string): Promise<Result<void>>      // sf org logout --target-org <alias> --no-prompt
 reconnect(alias: string): Promise<Result<void>>   // re-run login web for an expired token
-query(soql: string, org?: string): Promise<Result<QueryResult>>          // sf data query --query <soql>
-queryTooling(soql: string, org?: string): Promise<Result<QueryResult>>   // sf data query --use-tooling-api --query <soql>
+query(soql: string, org?: string): Promise<Result<QueryResult>>          // sf data query --query <soql> (line breaks → spaces)
+queryTooling(soql: string, org?: string): Promise<Result<QueryResult>>   // sf data query --use-tooling-api --query <soql> (line breaks → spaces)
 retrieve(args): Promise<Result<...>>              // sf project retrieve start
 deploy(args): Promise<Result<...>>                // sf project deploy start
 runApex(file: string, org?: string): Promise<Result<...>>                // sf apex run --file <file>
@@ -126,7 +129,7 @@ runApex(file: string, org?: string): Promise<Result<...>>                // sf a
 ## Anti-patterns — what NOT to do
 
 - **Do not** build the `sf` command as a concatenated string or use `shell: true` with interpolated input — pass an args array via `cross-spawn`.
-- **Do not** remove the `"` guard of `run()` or call `spawn` outside `run()`: cross-spawn escapes a global npm `sf.cmd` only once.
+- **Do not** remove the `"` guard or the line-break guard of `run()`, or call `spawn` outside `run()`: cross-spawn escapes a global npm `sf.cmd` only once.
 - **Do not** pass the bare name `sf` to `spawn`: go through `findOnPath`, and keep `NoDefaultCurrentDirectoryInExePath` in the child environment.
 - **Do not** call `node:child_process.spawn("sf", …)` directly — on Windows it fails to resolve the `sf.cmd` shim (`ENOENT`). Use `cross-spawn`.
 - **Do not** read, store, or log an org token — `sf` owns tokens; the extension stores at most a non-secret alias.
@@ -137,4 +140,4 @@ runApex(file: string, org?: string): Promise<Result<...>>                // sf a
 
 ## Integrity verification
 
-Detailed in `@references/rules/verification.md`. Key points (if sf enabled): all `sf` calls go through `sf-cli.ts` via **`cross-spawn`** with an args array (no `node:child_process` direct, no shell), `run()` refusing an argument that contains `"`; `sf` resolved from PATH (`findOnPath`, never the current directory) or the `<ext>.sfPath` setting; ENOENT → clear error pointing to install / `sfPath`; no token stored/logged; Org Manager commands validate input and refresh the tree; `node_modules/**` excluded from the `.vsix` (cross-spawn bundled); README documents the cross-OS `sf` prerequisite + `sfPath` + optional pack recommendation.
+Detailed in `@references/rules/verification.md`. Key points (if sf enabled): all `sf` calls go through `sf-cli.ts` via **`cross-spawn`** with an args array (no `node:child_process` direct, no shell), `run()` refusing an argument that contains `"` or a line break (SOQL helpers replace line breaks with spaces); `sf` resolved from PATH (`findOnPath`, never the current directory) or the `<ext>.sfPath` setting; ENOENT → clear error pointing to install / `sfPath`; no token stored/logged; Org Manager commands validate input and refresh the tree; `node_modules/**` excluded from the `.vsix` (cross-spawn bundled); README documents the cross-OS `sf` prerequisite + `sfPath` + optional pack recommendation.
