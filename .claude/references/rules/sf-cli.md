@@ -17,7 +17,7 @@ The extension shells out to the user's `sf` binary with `--json` and parses the 
 
 - `sf` is a **runtime prerequisite**; if absent → a clear notification. **Not** an `extensionDependencies` on the official pack — the extension is standalone. The official Salesforce Extension Pack is a documented optional recommendation in the README only.
 - **Resolve `sf` cross-OS via a `sfPath` setting (no platform branch).** Contribute a `<ext>.sfPath` setting (`@references/rules/manifest.md` / `@references/rules/state.md`): empty → the bare command `sf` is resolved from PATH (`findOnPath` below); set → the configured absolute path is used. A `getSfBin()` reader in `models/configuration.ts` returns the path (or `"sf"`), injected into `SfCli` (`new SfCli(getSfBin)`). This covers non-standard installs (the standalone installer's bundled binary, custom paths) on every OS without an `if (win32)`.
-- **Never resolve `sf` from the current directory**: on Windows, both `cross-spawn` (its `which` lookup) and `cmd.exe` look in the current directory before PATH, so a `sf.cmd` dropped in the folder VS Code was started from would run instead of the CLI (checked on cross-spawn 7.0.6, 2027-01-01). `findOnPath` returns the absolute path found in PATH only (the quotes around an entry are removed, an empty or relative entry is skipped), and the child gets `NoDefaultCurrentDirectoryInExePath=1`, which covers the `node` call inside the shim. Both are needed: the absolute path alone still lets a planted `node.cmd` run.
+- **Never resolve `sf` from the current directory**: on Windows, both `cross-spawn` (its `which` lookup) and `cmd.exe` look in the current directory before PATH, so a `sf.cmd` dropped in the folder VS Code was started from would run instead of the CLI (checked on cross-spawn 7.0.6, 2027-01-01). `findOnPath` returns the absolute path found in PATH only (the quotes around an entry are removed, an empty or relative entry is skipped), and the child gets `NoDefaultCurrentDirectoryInExePath=1` and the same cleaned PATH, which cover the `node` call inside the shim. All are needed: the absolute path alone still lets a planted `node.cmd` run, and the variable does not cover a `.` written in PATH (checked with a fake `node.cmd`, 2027-01-02).
 - **Install (cross-OS, documented in the README, not imposed)**: the official `sf` installer for the user's OS (Windows / macOS / Linux) bundles its own Node and avoids coupling to the system Node version; `npm install -g @salesforce/cli` also works but runs on the system Node. Either way the extension only needs `sf` reachable (PATH or `sfPath`).
 - **Use `cross-spawn`, not `node:child_process`.** On Windows the `sf` binary is a `sf.cmd` shim; a bare `child_process.spawn("sf", …, { shell:false })` fails with `ENOENT` (and Node's security fix blocks running a `.cmd` without a shell). `cross-spawn` resolves the shim and runs it through `cmd.exe /d /s /c` with each argument quoted and escaped, but it doubles the escaping only for a shim under `node_modules/.bin`. The global npm shim (`%AppData%\npm\sf.cmd`) hands `%*` to a second `cmd.exe` parse, so an argument with an odd number of `"` followed by `&`, `|`, `<` or `>` runs a command (checked on cross-spawn 7.0.6, 2026-12-06). The runner therefore refuses any argument that contains `"`. Add `cross-spawn` (dependency) + `@types/cross-spawn` (dev) and `esModuleInterop: true` in `tsconfig.json` (see `@references/rules/config.md`). `cross-spawn` is bundled by esbuild into `dist/extension.js`, so `.vscodeignore` must exclude `node_modules/**`.
 - **No line break in an argument**: `cmd.exe` stops reading the line there, which drops the rest, `--json` included (checked with a fake `sf.cmd`, 2027-01-02). `run()` refuses such a value; a helper that takes a free text (SOQL) replaces its line breaks with spaces before the call: `soql.replace(/[\r\n]+/g, " ")`.
@@ -30,13 +30,16 @@ import { existsSync } from "node:fs";
 import { delimiter, isAbsolute, join } from "node:path";
 import type { Result } from "../types";
 
+/** Folders of PATH without quotes (Windows accepts them around an entry). An empty or relative entry means the current directory: left out. */
+function pathDirs(): string[] {
+  return (process.env.PATH ?? "").split(delimiter).map((entry) => entry.replace(/"/g, "")).filter((dir) => isAbsolute(dir));
+}
+
 /** Absolute path of `bin` in PATH, never in the current directory. Only Windows searches it: elsewhere, or for a configured path, `bin` is returned as is. */
 function findOnPath(bin: string): string | undefined {
   if (process.platform !== "win32" || /[\\/]/.test(bin)) return bin;
   const exts = (process.env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD").split(";");
-  for (const entry of (process.env.PATH ?? "").split(delimiter)) {
-    const dir = entry.replace(/"/g, "");   // Windows accepts an entry written between quotes
-    if (!isAbsolute(dir)) continue;   // an empty or relative entry means the current directory
+  for (const dir of pathDirs()) {
     const found = exts.map((ext) => join(dir, bin + ext)).find((file) => existsSync(file));
     if (found) return found;
   }
@@ -61,7 +64,8 @@ export class SfCli {
     if (!bin) return this.fail("error", NOT_FOUND);
     return new Promise((resolve) => {
       const child = spawn(bin, [...args, "--json"], {   // cross-spawn, args array
-        env: { ...process.env, NoDefaultCurrentDirectoryInExePath: "1" },   // cmd.exe: no lookup in the current directory
+        // No lookup in the current directory, neither by cmd.exe nor through a "." written in PATH.
+        env: { ...process.env, PATH: pathDirs().join(delimiter), NoDefaultCurrentDirectoryInExePath: "1" },
       });
       child.stdout?.setEncoding("utf8");                 // cross-spawn types streams as nullable
       child.stderr?.setEncoding("utf8");
@@ -134,7 +138,7 @@ runApex(file: string, org?: string): Promise<Result<...>>                // sf a
 
 - **Do not** build the `sf` command as a concatenated string or use `shell: true` with interpolated input — pass an args array via `cross-spawn`.
 - **Do not** remove the `"` guard or the line-break guard of `run()`, or call `spawn` outside `run()`: cross-spawn escapes a global npm `sf.cmd` only once.
-- **Do not** pass the bare name `sf` to `spawn`: go through `findOnPath`, and keep `NoDefaultCurrentDirectoryInExePath` in the child environment.
+- **Do not** pass the bare name `sf` to `spawn`: go through `findOnPath`, and keep `NoDefaultCurrentDirectoryInExePath` and the PATH of `pathDirs` in the child environment.
 - **Do not** call `node:child_process.spawn("sf", …)` directly — on Windows it fails to resolve the `sf.cmd` shim (`ENOENT`). Use `cross-spawn`.
 - **Do not** read, store, or log an org token — `sf` owns tokens; the extension stores at most a non-secret alias.
 - **Do not** add `jsforce`/`@salesforce/core` for the v1 use cases — the CLI covers them.
