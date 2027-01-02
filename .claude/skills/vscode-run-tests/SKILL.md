@@ -42,7 +42,7 @@ A short report in the user's language stating what passed, with command output a
 
 ## Test creation policy
 
-- Tests are opt-in at Phase 1. If enabled, the suite (`@vscode/test-cli` + Mocha) was delivered by the tests sub-task of each feature task of the creation plan - run it (`npm test`).
+- Tests are opt-in at Phase 1. If enabled, the suite (`@vscode/test-cli` + Mocha) was delivered by the tests sub-task of each task of the creation plan - run it (`npm test`).
 - **Do not create a test suite if the project has none.** The default verification is typecheck + lint + build + package.
 - If the user **explicitly asks** to add tests later: follow `@references/rules/tests.md` (`@vscode/test-cli` + Mocha, `.vscode-test.mjs`, `pretest` → `out/`, layer coverage, stubbed externals). Confirm scope, then add the dev dependencies + config + the `"test"` script.
 
