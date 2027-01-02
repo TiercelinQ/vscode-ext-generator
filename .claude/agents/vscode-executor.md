@@ -2,7 +2,7 @@
 name: vscode-executor
 description: Executes one parent task of a validated plan of a generated VS Code extension (docs/plans/NNN-<type>-<slug>.md) to the letter - writes the code of each sub-task, ticks it, runs the quick verification, reports. Called by /vscode-p5-development and by /vscode-add-feature, /vscode-fix-issue, /vscode-refactor-code, never directly by the user.
 tools: Read, Write, Edit, Glob, Grep, Bash, PowerShell
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 ---
 
 # vscode-executor - plan executor

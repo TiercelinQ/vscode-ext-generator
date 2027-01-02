@@ -1,7 +1,7 @@
 ---
 name: vscode-p5-development
 description: Phase 5 of the VS Code extension generation cycle. Runs the validated creation plan (docs/plans/000-create-<app-slug>.md) task by task through the vscode-executor agent, keeps the living S0 session, runs the full verification, then writes the delivery files (README, generated CLAUDE.md, changelog and its root mirror, .claude/settings.json, frozen S0) and builds the .vsix. Invoke once the Phase 4 contract, solution design and plan are validated.
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: high
 ---
 
