@@ -76,7 +76,7 @@ export function getSfBin(): string {
 
 - Every setting read here is declared in `contributes.configuration` (`@references/rules/manifest.md`) with `myext.*` keys.
 - Register the change listener's disposable into `context.subscriptions`.
-- **`getSfBin()` is scaffolded only when the Salesforce CLI integration is on** (Phase 1): it reads `CONFIG.SF_PATH` (`myext.sfPath`, declared in `contributes.configuration`) and falls back to `"sf"`. It is the single reader injected into `SfCli` — `sf-cli.ts` never reads the setting itself (`@references/rules/sf-cli.md`).
+- **`getSfBin()` is scaffolded only when the Salesforce CLI integration is on** (Phase 1): it reads `CONFIG.SF_PATH` (`myext.sfPath`, declared in `contributes.configuration` with `"scope": "machine"`) and falls back to `"sf"`. It is the single reader injected into `SfCli` — `sf-cli.ts` never reads the setting itself (`@references/rules/sf-cli.md`).
 
 ## Anti-patterns — what NOT to do
 

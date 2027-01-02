@@ -171,6 +171,7 @@ A malicious workspace can override a setting that feeds a command line. Declare 
 
 - Source: https://code.visualstudio.com/api/extension-guides/workspace-trust#onboarding
 - [vérif 2027-01-02]
+- Rule: `@references/rules/security.md` § 3. Process execution (if Salesforce CLI or any CLI)
 
 ### EXT-23 - Telemetry follows `isTelemetryEnabled`
 
