@@ -15,6 +15,7 @@ vscode/
 ├── LICENSE
 └── .claude/
     ├── webview-ui.md         # UNIQUE référence visuelle (tokens --vscode-*, CSP+nonce, codicons, squelettes de layout/régions) — chargée à la demande si webview
+    ├── standards/            # Catalogue de standards officiels (INDEX + un fichier par sujet, URL et date par entrée), cité par entrée dans les plans ; les rules gagnent
     ├── sf-cli-reference/     # Catalogue commandes/flags sf v2 (INDEX.md + 8 fichiers par capacité) — chargé par section si intégration Salesforce
     ├── agents/
     │   ├── vscode-executor.md  # Sous-agent Sonnet : exécute à la lettre une tâche d'un plan
