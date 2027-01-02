@@ -17,7 +17,12 @@ Understand the project's structure and confirm the rules apply to any later chan
 
 ## Deliverable
 
-A one-block confirmation (in the user's language) of the loaded project.
+A confirmation block (in the user's language) of the loaded project, followed by what the user must know before a change.
+
+## Questions and replies
+
+- Ask only the questions and validations that this skill, or a rule it applies, calls for. For any other unclear detail, choose the most sensible option, keep going and say what you chose: here this wins over the "ask if uncertain" lines of `CLAUDE.md` (REASONING). Otherwise, stop to ask only before a step that is risky or hard to undo and that the user has not approved.
+- The short confirmations and the lists asked for in `CLAUDE.md` (COMMUNICATION) are a default, not a limit: use full sentences to explain a choice, a risk, a failure or what a question changes.
 
 ---
 
@@ -32,7 +37,7 @@ Prerequisite: invoked from the target project root, `.claude/` present.
 1b. **Read the plans**: list `docs/plans/*.md` and read each header (`Type`, `Status`, `Current task`). Report every plan `in-progress` or `blocked` (with its `Blocked` section) and propose to resume it with the skill that owns its type (`create` → `/vscode-p5-development`, `feature` → `/vscode-add-feature`, `fix` → `/vscode-fix-issue`, `refactor` → `/vscode-refactor-code`). Absent folder: an extension delivered before plans existed, nothing to report.
 2. **Detect tests** via `Glob` with the pattern `src/test/**/*.test.ts` → count the files for the Tests line.
 3. Read `package.json` (the manifest: `engines`, `contributes`, `activationEvents`, `main`, scripts) + walk `src/` to confirm the structure (constants / types / models / controllers / views).
-4. Confirm take-over with this exact format (in the user's language):
+4. Confirm take-over with this block (in the user's language). Its labels and their order are fixed. Leave out a line that does not apply to this project, and write below the block, in sentences, what the user must know before a change (deviation, blocked plan, file that could not be read):
 
 Project loaded: [APP_NAME] v[VERSION]
 
