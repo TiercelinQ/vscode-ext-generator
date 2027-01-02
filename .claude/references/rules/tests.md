@@ -7,7 +7,7 @@ Conditional — enabled if Phase 1 tests = `Yes`.
 If enabled:
 
 - Test setup mandatory in the architectural contract (Phase 4).
-- In the creation plan (`@references/rules/plan.md` § 5): `.vscode-test.mjs`, the `pretest` script and the dev dependencies in T1, `src/test/global.d.ts` and the activation test in T2, then a tests sub-task in each feature task (the tests listed in its solution design entry).
+- In the creation plan (`@references/rules/plan.md` § 5): `.vscode-test.mjs`, the `pretest` script and the dev dependencies in T1, then a tests sub-task in T2 (with `src/test/global.d.ts` and the activation test) and in each feature task (the tests listed in its solution design entry).
 - Dev dependencies added (`@vscode/test-cli`, `@vscode/test-electron`, `mocha`, `@types/mocha`).
 
 If disabled:
